@@ -25,6 +25,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Table,
   TableBody,
@@ -34,7 +35,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Pencil } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { MenuItem } from '@/types';
 
@@ -42,6 +43,8 @@ const formSchema = z.object({
   name: z.string().min(2, {
     message: 'Menu name must be at least 2 characters.',
   }),
+  description: z.string().optional(),
+  price: z.coerce.number().min(0, "Price can't be negative.").optional(),
 });
 
 export default function MenuManagementPage() {
@@ -60,6 +63,8 @@ export default function MenuManagementPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
+      description: '',
+      price: undefined,
     },
   });
 
@@ -75,8 +80,8 @@ export default function MenuManagementPage() {
     const menuItemsCollection = collection(firestore, 'menu_items');
     addDocumentNonBlocking(menuItemsCollection, { 
         name: values.name,
-        description: '',
-        price: 0,
+        description: values.description || '',
+        price: values.price || 0,
         image: ''
     });
     toast({
@@ -105,7 +110,7 @@ export default function MenuManagementPage() {
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
                   control={form.control}
                   name="name"
@@ -114,6 +119,32 @@ export default function MenuManagementPage() {
                       <FormLabel>Menu Name</FormLabel>
                       <FormControl>
                         <Input placeholder="e.g. Iced Vanilla Latte" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="e.g. A refreshing iced latte with a sweet hint of vanilla." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="price"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Price (PHP)</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" placeholder="150.00" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -139,12 +170,13 @@ export default function MenuManagementPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>Description</TableHead>
                 <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center">
+                  <TableCell colSpan={4} className="text-center">
                     Loading menu...
                   </TableCell>
                 </TableRow>
@@ -155,14 +187,19 @@ export default function MenuManagementPage() {
                     <TableCell className="font-medium">{item.name}</TableCell>
                     <TableCell>{item.description || 'N/A'}</TableCell>
                     <TableCell className="text-right">
-                      {item.price ? `$${item.price.toFixed(2)}` : 'N/A'}
+                      {item.price ? `₱${item.price.toFixed(2)}` : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                        <Button variant="ghost" size="icon">
+                            <Pencil className="h-4 w-4" />
+                        </Button>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
                 !isLoading && (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center">
+                    <TableCell colSpan={4} className="text-center">
                       No menu items found.
                     </TableCell>
                   </TableRow>
