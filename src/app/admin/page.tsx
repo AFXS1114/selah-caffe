@@ -9,6 +9,7 @@ import {
   Home,
   LogOut,
   Coffee,
+  Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,6 +60,13 @@ export default function AdminPage() {
               >
                 <Package className="h-4 w-4" />
                 Inventory
+              </Link>
+              <Link
+                href="#"
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+              >
+                <Settings className="h-4 w-4" />
+                Settings
               </Link>
             </nav>
           </div>
