@@ -47,8 +47,9 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true;
 
-      // Deny all write operations from the client.
-      allow create: if false;
+      // Allow create operations for now.
+      // TODO: Secure this rule to only allow authenticated admins.
+      allow create: if true;
       allow update: if false;
       allow delete: if false;
     }

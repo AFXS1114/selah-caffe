@@ -1,9 +1,9 @@
 export type MenuItem = {
   id: string;
   name: string;
-  description: string;
-  price: number;
-  image: string;
+  description?: string;
+  price?: number;
+  image?: string;
 };
 
 export type CartItem = {

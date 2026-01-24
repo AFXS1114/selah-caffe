@@ -31,11 +31,7 @@
         }
       },
       "required": [
-        "id",
-        "name",
-        "description",
-        "imageUrl",
-        "price"
+        "name"
       ]
     }
   },
