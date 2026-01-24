@@ -1,0 +1,56 @@
+/**
+ * This ruleset enforces a strict read-only model for the public-facing menu data.
+ *
+ * Core Philosophy:
+ * The security model is designed to make all menu information publicly accessible for read
+ * operations by any client (including anonymous users). All write operations (create, update,
+ * delete) are explicitly denied. This aligns with the application's design where menu
+ * management is handled directly in the Firebase Console by the business owner, not through the
+ * client application.
+ *
+ * Data Structure:
+ * All menu data is stored in a single top-level collection:
+ * - /menu_items/{menuItemId}: Stores individual menu items.
+ *
+ * Key Security Decisions:
+ * - Public Read Access: The entire `menu_items` collection is readable by anyone to allow
+ *   the client application to display the menu.
+ * - No Client-Side Writes: To prevent any unauthorized modification of the menu, all
+ *   write operations from the client SDKs are completely blocked.
+ * - Denormalization for Authorization: This principle is not applicable here as the data model
+ *   is simple and does not involve user-specific roles or ownership.
+ * - Structural Segregation: This principle is not needed as all menu data is public; there is
+ *   no distinction between private and public content.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description
+     *   Allows public, read-only access to all menu items. Write operations are disabled
+     *   to ensure menu data is only managed by an administrator via the Firebase Console.
+     * @path
+     *   /menu_items/{menuItemId}
+     * @allow
+     *   An anonymous user fetching a specific menu item. (get)
+     *   Any client application listing all available menu items. (list)
+     * @deny
+     *   Any user, authenticated or not, attempting to create a new menu item. (create)
+     *   Any user attempting to modify an existing menu item's price. (update)
+     * @principle
+     *   Public Read with Admin-Only Writes. Client-side modification is completely blocked,
+     *   enforcing a secure, read-only data source for the application.
+     */
+    match /menu_items/{menuItemId} {
+      // Allow anyone to read menu items.
+      allow get: if true;
+      allow list: if true;
+
+      // Deny all write operations from the client.
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
