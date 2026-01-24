@@ -18,9 +18,9 @@ export default function CartItemComponent({ cartItem, menuItem }: CartItemProps)
   const image = PlaceHolderImages.find((img) => img.id === menuItem.image);
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-PH", {
       style: "currency",
-      currency: "USD",
+      currency: "PHP",
     }).format(price);
   };
   
@@ -40,7 +40,7 @@ export default function CartItemComponent({ cartItem, menuItem }: CartItemProps)
       )}
       <div className="flex-grow">
         <h3 className="font-semibold">{menuItem.name}</h3>
-        <p className="text-sm text-muted-foreground">{formatPrice(menuItem.price)}</p>
+        <p className="text-sm text-muted-foreground">{formatPrice(menuItem.price || 0)}</p>
         <div className="mt-2 flex items-center gap-2">
           <Button
             variant="outline"

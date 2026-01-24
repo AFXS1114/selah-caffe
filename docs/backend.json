@@ -28,6 +28,10 @@
           "type": "number",
           "description": "The price of the menu item.",
           "format": "float"
+        },
+        "showInTodaysMenu": {
+          "type": "boolean",
+          "description": "Whether to show the item in Today's Menu on the homepage."
         }
       },
       "required": [

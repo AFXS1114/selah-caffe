@@ -17,9 +17,9 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
   const image = PlaceHolderImages.find((img) => img.id === item.image);
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-PH", {
       style: "currency",
-      currency: "USD",
+      currency: "PHP",
     }).format(price);
   };
 
@@ -43,7 +43,7 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
       </CardHeader>
       <CardContent className="flex-grow"></CardContent>
       <CardFooter className="flex items-center justify-between">
-        <p className="text-xl font-semibold text-primary">{formatPrice(item.price)}</p>
+        <p className="text-xl font-semibold text-primary">{formatPrice(item.price || 0)}</p>
         <Button onClick={() => addToCart(item)} aria-label={`Add ${item.name} to cart`}>
           <Plus className="mr-2 h-4 w-4" /> Add to Order
         </Button>

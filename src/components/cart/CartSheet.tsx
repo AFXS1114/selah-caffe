@@ -10,18 +10,17 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/CartContext";
-import { menuItems } from "@/lib/menu";
 import CartItemComponent from "./CartItem";
 import { Separator } from "../ui/separator";
 
 export default function CartSheet() {
-  const { cartItems, isCartOpen, setCartOpen, getCartTotal, clearCart } = useCart();
+  const { cartItems, isCartOpen, setCartOpen, getCartTotal, clearCart, menuItems, isMenuLoading } = useCart();
   const total = getCartTotal();
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-PH", {
       style: "currency",
-      currency: "USD",
+      currency: "PHP",
     }).format(price);
   };
 
@@ -34,7 +33,8 @@ export default function CartSheet() {
         {cartItems.length > 0 ? (
           <>
             <div className="flex-grow overflow-y-auto pr-4 -mr-4">
-              {cartItems.map((cartItem) => {
+              {isMenuLoading && <p>Loading item details...</p>}
+              {!isMenuLoading && menuItems && cartItems.map((cartItem) => {
                 const menuItem = menuItems.find((item) => item.id === cartItem.id);
                 if (!menuItem) return null;
                 return (

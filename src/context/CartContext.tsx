@@ -3,10 +3,14 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import type { CartItem, MenuItem } from "@/types";
 import { useToast } from "@/hooks/use-toast";
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection } from 'firebase/firestore';
 
 interface CartContextType {
   cartItems: CartItem[];
   isCartOpen: boolean;
+  menuItems: MenuItem[] | null;
+  isMenuLoading: boolean;
   setCartOpen: (isOpen: boolean) => void;
   addToCart: (item: MenuItem) => void;
   updateItemQuantity: (itemId: string, quantity: number) => void;
@@ -30,6 +34,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setCartOpen] = useState(false);
   const { toast } = useToast();
+
+  const firestore = useFirestore();
+  const menuItemsCollection = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'menu_items') : null),
+    [firestore]
+  );
+  const { data: menuItems, isLoading: isMenuLoading } = useCollection<MenuItem>(menuItemsCollection);
 
   useEffect(() => {
     try {
@@ -89,12 +100,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
   
   const getCartTotal = () => {
-    // A real app should get prices from a secure source, not rely on client-side data
-    // For this static app, we import menu data
-    const { menuItems } = require("@/lib/menu");
+    if (!menuItems) return 0;
     return cartItems.reduce((total, cartItem) => {
         const menuItem = menuItems.find((item: MenuItem) => item.id === cartItem.id);
-        return total + (menuItem ? menuItem.price : 0) * cartItem.quantity;
+        return total + (menuItem?.price || 0) * cartItem.quantity;
     }, 0);
   }
 
@@ -107,6 +116,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       value={{
         cartItems,
         isCartOpen,
+        menuItems,
+        isMenuLoading,
         setCartOpen,
         addToCart,
         updateItemQuantity,

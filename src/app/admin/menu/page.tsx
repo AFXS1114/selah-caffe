@@ -18,7 +18,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -52,6 +51,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlusCircle, Pencil, Trash, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { MenuItem } from '@/types';
+import { Switch } from '@/components/ui/switch';
 
 const formSchema = z.object({
   name: z.string().min(2, {
@@ -140,9 +140,7 @@ export default function MenuManagementPage() {
     } else {
         const menuItemsCollection = collection(firestore, 'menu_items');
         addDocumentNonBlocking(menuItemsCollection, {
-            name: values.name,
-            description: values.description || '',
-            price: values.price || 0,
+            ...values,
             image: '',
         });
         toast({
@@ -154,6 +152,28 @@ export default function MenuManagementPage() {
     form.reset();
     setIsFormDialogOpen(false);
     setEditingItem(null);
+  }
+
+  const handleShowOnMenuChange = (item: MenuItem, checked: boolean) => {
+    if (!firestore || !menuItems) return;
+
+    const featuredCount = menuItems.filter(i => i.showInTodaysMenu).length;
+    if (checked && featuredCount >= 6) {
+      toast({
+        variant: 'destructive',
+        title: 'Limit Reached',
+        description: 'You can only feature a maximum of 6 items on the homepage menu.',
+      });
+      // Revert the switch state visually if possible, or re-render will fix it
+      return;
+    }
+
+    const docRef = doc(firestore, 'menu_items', item.id);
+    updateDocumentNonBlocking(docRef, { showInTodaysMenu: checked });
+    toast({
+        title: 'Menu Updated',
+        description: `"${item.name}" will now ${checked ? 'be shown on' : 'be hidden from'} the homepage menu.`,
+    });
   }
 
   const filteredMenuItems = menuItems?.filter(item => 
@@ -268,14 +288,15 @@ export default function MenuManagementPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Description</TableHead>
-                <TableHead className="text-right">Price</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Show on Menu</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center">
+                  <TableCell colSpan={5} className="text-center">
                     Loading menu...
                   </TableCell>
                 </TableRow>
@@ -285,8 +306,15 @@ export default function MenuManagementPage() {
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.name}</TableCell>
                     <TableCell>{item.description || 'N/A'}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell>
                       {item.price ? `₱${item.price.toFixed(2)}` : 'N/A'}
+                    </TableCell>
+                    <TableCell>
+                      <Switch
+                        checked={item.showInTodaysMenu}
+                        onCheckedChange={(checked) => handleShowOnMenuChange(item, checked)}
+                        aria-label="Show on Today's Menu"
+                      />
                     </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
@@ -301,7 +329,7 @@ export default function MenuManagementPage() {
               ) : (
                 !isLoading && (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center">
+                    <TableCell colSpan={5} className="text-center">
                       No menu items found.
                     </TableCell>
                   </TableRow>
