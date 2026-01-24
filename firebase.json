@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "selah-caffe",
     "public": "out",
     "ignore": [
       "firebase.json",
