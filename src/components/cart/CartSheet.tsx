@@ -1,0 +1,78 @@
+"use client";
+
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetFooter,
+  SheetClose,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { useCart } from "@/context/CartContext";
+import { menuItems } from "@/lib/menu";
+import CartItemComponent from "./CartItem";
+import { Separator } from "../ui/separator";
+
+export default function CartSheet() {
+  const { cartItems, isCartOpen, setCartOpen, getCartTotal, clearCart } = useCart();
+  const total = getCartTotal();
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(price);
+  };
+
+  return (
+    <Sheet open={isCartOpen} onOpenChange={setCartOpen}>
+      <SheetContent className="flex flex-col">
+        <SheetHeader>
+          <SheetTitle className="font-headline text-2xl">Your Order</SheetTitle>
+        </SheetHeader>
+        {cartItems.length > 0 ? (
+          <>
+            <div className="flex-grow overflow-y-auto pr-4 -mr-4">
+              {cartItems.map((cartItem) => {
+                const menuItem = menuItems.find((item) => item.id === cartItem.id);
+                if (!menuItem) return null;
+                return (
+                  <CartItemComponent
+                    key={cartItem.id}
+                    cartItem={cartItem}
+                    menuItem={menuItem}
+                  />
+                );
+              })}
+            </div>
+            <Separator className="my-4" />
+            <SheetFooter className="mt-auto">
+              <div className="flex w-full flex-col gap-4">
+                <div className="flex items-center justify-between text-lg font-semibold">
+                  <span>Total</span>
+                  <span>{formatPrice(total)}</span>
+                </div>
+                <Button size="lg" className="w-full">
+                  Proceed to Checkout
+                </Button>
+                <Button variant="outline" onClick={clearCart}>
+                  Clear Cart
+                </Button>
+              </div>
+            </SheetFooter>
+          </>
+        ) : (
+          <div className="flex flex-grow flex-col items-center justify-center text-center">
+            <p className="text-lg text-muted-foreground">Your cart is empty.</p>
+            <SheetClose asChild>
+              <Button variant="link" className="mt-2 text-primary">
+                Start adding items
+              </Button>
+            </SheetClose>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
