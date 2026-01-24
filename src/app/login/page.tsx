@@ -27,12 +27,12 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="manager@selah.com" required />
+              <Label htmlFor="username">Username</Label>
+              <Input id="username" type="text" defaultValue="admin" required />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" type="password" defaultValue="123123" required />
             </div>
             <Button className="w-full">
               Sign In
