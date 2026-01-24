@@ -49,7 +49,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Pencil, Trash } from 'lucide-react';
+import { PlusCircle, Pencil, Trash, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { MenuItem } from '@/types';
 
@@ -66,6 +66,7 @@ export default function MenuManagementPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [itemToDelete, setItemToDelete] = useState<MenuItem | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -155,6 +156,11 @@ export default function MenuManagementPage() {
     setEditingItem(null);
   }
 
+  const filteredMenuItems = menuItems?.filter(item => 
+    item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div className="flex items-center justify-between">
@@ -242,7 +248,19 @@ export default function MenuManagementPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Current Menu</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>Current Menu</CardTitle>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="search"
+                placeholder="Search menu items..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Table>
@@ -262,8 +280,8 @@ export default function MenuManagementPage() {
                   </TableCell>
                 </TableRow>
               )}
-              {menuItems && menuItems.length > 0 ? (
-                menuItems.map((item) => (
+              {filteredMenuItems && filteredMenuItems.length > 0 ? (
+                filteredMenuItems.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.name}</TableCell>
                     <TableCell>{item.description || 'N/A'}</TableCell>
