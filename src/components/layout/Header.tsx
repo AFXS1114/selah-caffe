@@ -1,6 +1,7 @@
 "use client";
 
-import { ShoppingCart, Coffee } from "lucide-react";
+import Link from "next/link";
+import { ShoppingCart, Coffee, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/CartContext";
 import CartSheet from "@/components/cart/CartSheet";
@@ -34,6 +35,11 @@ export default function Header() {
                 </span>
               )}
             </Button>
+            <Link href="/login" passHref>
+              <Button variant="ghost" size="icon" aria-label="Store Manager Login">
+                <User className="h-5 w-5" />
+              </Button>
+            </Link>
           </div>
         </div>
       </header>
