@@ -1,11 +1,15 @@
 'use client';
-import { useState }from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection } from 'firebase/firestore';
+import { collection, doc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import {
+  addDocumentNonBlocking,
+  updateDocumentNonBlocking,
+  deleteDocumentNonBlocking,
+} from '@/firebase/non-blocking-updates';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,6 +20,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Form,
   FormControl,
@@ -35,7 +49,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Pencil } from 'lucide-react';
+import { PlusCircle, Pencil, Trash } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { MenuItem } from '@/types';
 
@@ -48,7 +62,11 @@ const formSchema = z.object({
 });
 
 export default function MenuManagementPage() {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<MenuItem | null>(null);
+
   const firestore = useFirestore();
   const { toast } = useToast();
 
@@ -56,7 +74,7 @@ export default function MenuManagementPage() {
     () => (firestore ? collection(firestore, 'menu_items') : null),
     [firestore]
   );
-  
+
   const { data: menuItems, isLoading } = useCollection<MenuItem>(menuItemsCollection);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -68,6 +86,39 @@ export default function MenuManagementPage() {
     },
   });
 
+  const handleAddNew = () => {
+    setEditingItem(null);
+    form.reset({
+      name: '',
+      description: '',
+      price: undefined,
+    });
+    setIsFormDialogOpen(true);
+  };
+
+  const handleEdit = (item: MenuItem) => {
+    setEditingItem(item);
+    form.reset(item);
+    setIsFormDialogOpen(true);
+  };
+
+  const handleDelete = (item: MenuItem) => {
+    setItemToDelete(item);
+    setIsDeleteDialogOpen(true);
+  };
+  
+  const confirmDelete = () => {
+    if (!firestore || !itemToDelete) return;
+    const docRef = doc(firestore, 'menu_items', itemToDelete.id);
+    deleteDocumentNonBlocking(docRef);
+    toast({
+      title: 'Deleted!',
+      description: `"${itemToDelete.name}" has been removed.`,
+    });
+    setIsDeleteDialogOpen(false);
+    setItemToDelete(null);
+  };
+
   function onSubmit(values: z.infer<typeof formSchema>) {
     if (!firestore) {
       toast({
@@ -77,87 +128,117 @@ export default function MenuManagementPage() {
       });
       return;
     }
-    const menuItemsCollection = collection(firestore, 'menu_items');
-    addDocumentNonBlocking(menuItemsCollection, { 
-        name: values.name,
-        description: values.description || '',
-        price: values.price || 0,
-        image: ''
-    });
-    toast({
-      title: 'Success!',
-      description: `"${values.name}" has been added to the menu.`,
-    });
+    
+    if (editingItem) {
+        const docRef = doc(firestore, 'menu_items', editingItem.id);
+        updateDocumentNonBlocking(docRef, values);
+        toast({
+            title: 'Success!',
+            description: `"${values.name}" has been updated.`,
+        });
+    } else {
+        const menuItemsCollection = collection(firestore, 'menu_items');
+        addDocumentNonBlocking(menuItemsCollection, {
+            name: values.name,
+            description: values.description || '',
+            price: values.price || 0,
+            image: '',
+        });
+        toast({
+            title: 'Success!',
+            description: `"${values.name}" has been added to the menu.`,
+        });
+    }
+
     form.reset();
-    setIsDialogOpen(false);
+    setIsFormDialogOpen(false);
+    setEditingItem(null);
   }
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold md:text-2xl">Menu Management</h1>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" /> Add New Item
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>Add New Menu Item</DialogTitle>
-              <DialogDescription>
-                Add a new item to your coffee shop's menu.
-              </DialogDescription>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Menu Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Iced Vanilla Latte" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea placeholder="e.g. A refreshing iced latte with a sweet hint of vanilla." {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="price"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Price (PHP)</FormLabel>
-                      <FormControl>
-                        <Input type="number" step="0.01" placeholder="150.00" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <DialogFooter>
-                  <Button type="submit">Save</Button>
-                </DialogFooter>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+        <Button onClick={handleAddNew}>
+          <PlusCircle className="mr-2 h-4 w-4" /> Add New Item
+        </Button>
       </div>
+
+      <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? 'Edit Menu Item' : 'Add New Menu Item'}</DialogTitle>
+            <DialogDescription>
+              {editingItem ? 'Update the details of this menu item.' : "Add a new item to your coffee shop's menu."}
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Menu Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Iced Vanilla Latte" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="e.g. A refreshing iced latte with a sweet hint of vanilla."
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="price"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Price (PHP)</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.01" placeholder="150.00" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button type="submit">Save</Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the menu item
+              "{itemToDelete?.name}".
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Card>
         <CardHeader>
@@ -190,9 +271,12 @@ export default function MenuManagementPage() {
                       {item.price ? `₱${item.price.toFixed(2)}` : 'N/A'}
                     </TableCell>
                     <TableCell className="text-right">
-                        <Button variant="ghost" size="icon">
-                            <Pencil className="h-4 w-4" />
-                        </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(item)}>
+                        <Trash className="h-4 w-4" />
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))

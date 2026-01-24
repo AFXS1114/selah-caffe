@@ -47,11 +47,11 @@ service cloud.firestore {
       allow get: if true;
       allow list: if true;
 
-      // Allow create operations for now.
-      // TODO: Secure this rule to only allow authenticated admins.
+      // Allow write operations for now.
+      // TODO: Secure these rules to only allow authenticated admins.
       allow create: if true;
-      allow update: if false;
-      allow delete: if false;
+      allow update: if true;
+      allow delete: if true;
     }
   }
 }
