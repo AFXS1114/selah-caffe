@@ -2,12 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /menu_items/{menuItemId} {
-      // Allow public read access to menu items
-      allow read: if true;
-
-      // Allow writes for now for the admin panel.
-      // TODO: Secure this to only allow authenticated admins.
-      allow write: if true;
+      // Allow public read and write access to menu items
+      allow read, write: if true;
     }
   }
 }

@@ -1,9 +1,9 @@
 export const firebaseConfig = {
-  apiKey: "AIzaSyDkUxBliQZwTVqCwfY7FvnXhWUvLrGW_kE",
-  authDomain: "selah-d3bbd.firebaseapp.com",
-  projectId: "selah-d3bbd",
-  storageBucket: "selah-d3bbd.appspot.com",
-  messagingSenderId: "631880353172",
-  appId: "1:631880353172:web:ba667142e56a060f927b81",
-  measurementId: "G-PJTBTK735W"
+  apiKey: "AIzaSyD-kGRmws685AkKotJnZ68RelUhz_MfaZg",
+  authDomain: "studio-5167219417-92915.firebaseapp.com",
+  projectId: "studio-5167219417-92915",
+  storageBucket: "studio-5167219417-92915.appspot.com",
+  messagingSenderId: "997910497789",
+  appId: "1:997910497789:web:c02098262e494a860bb194",
+  measurementId: ""
 };
