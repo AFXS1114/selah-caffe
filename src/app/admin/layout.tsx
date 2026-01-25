@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import {
   BookOpen,
   LayoutDashboard,
@@ -10,6 +11,7 @@ import {
   LogOut,
   Coffee,
   Settings,
+  ChevronDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -21,6 +23,12 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
+  const isMenuActive = pathname.startsWith('/admin/menu');
+  const [isMenuOpen, setIsMenuOpen] = useState(isMenuActive);
+
+  const handleMenuToggle = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -44,16 +52,48 @@ export default function AdminLayout({
                 <LayoutDashboard className="h-4 w-4" />
                 Dashboard
               </Link>
-              <Link
-                href="/admin/menu"
-                className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                  isActive('/admin/menu') && 'bg-muted text-primary'
+              
+              {/* Collapsible Menu Management */}
+              <div className='w-full'>
+                <button
+                  onClick={handleMenuToggle}
+                  className={cn(
+                      'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                      isMenuActive && 'text-primary'
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                      <BookOpen className="h-4 w-4" />
+                      <span>Menu Management</span>
+                  </div>
+                  <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-200', isMenuOpen && 'rotate-180')} />
+                </button>
+                {isMenuOpen && (
+                  <div className="pl-7 pt-1">
+                      <nav className="grid items-start gap-1 text-sm font-medium">
+                          <Link
+                              href="/admin/menu"
+                              className={cn(
+                                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                                  pathname === '/admin/menu' && 'bg-muted text-primary'
+                              )}
+                          >
+                              Full Menu
+                          </Link>
+                          <Link
+                              href="/admin/menu/todays-menu"
+                              className={cn(
+                                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                                  isActive('/admin/menu/todays-menu') && 'bg-muted text-primary'
+                              )}
+                          >
+                              Today's Menu
+                          </Link>
+                      </nav>
+                  </div>
                 )}
-              >
-                <BookOpen className="h-4 w-4" />
-                Menu Management
-              </Link>
+              </div>
+
               <Link
                 href="#"
                 className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
