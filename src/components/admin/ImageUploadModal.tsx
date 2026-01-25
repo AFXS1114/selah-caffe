@@ -3,7 +3,8 @@
 import { useState, useRef } from 'react';
 import Image from 'next/image';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { getFirestore, doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
+import { useFirebase } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -36,6 +37,7 @@ export default function ImageUploadModal({
   const [uploadProgress, setUploadProgress] = useState(0);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { firebaseApp, firestore } = useFirebase();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -94,8 +96,7 @@ export default function ImageUploadModal({
       const resizedBlob = await resizeImage(selectedFile);
       setUploadProgress(40);
 
-      const storage = getStorage();
-      const firestore = getFirestore();
+      const storage = getStorage(firebaseApp);
       
       const storageRef = ref(storage, `menu-item-images/${item.id}`);
       
