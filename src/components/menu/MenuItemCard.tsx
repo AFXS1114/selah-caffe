@@ -5,8 +5,7 @@ import type { MenuItem } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useCart } from "@/context/CartContext";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { Plus } from "lucide-react";
+import { Plus, Coffee } from "lucide-react";
 
 interface MenuItemCardProps {
   item: MenuItem;
@@ -14,7 +13,6 @@ interface MenuItemCardProps {
 
 export default function MenuItemCard({ item }: MenuItemCardProps) {
   const { addToCart } = useCart();
-  const image = PlaceHolderImages.find((img) => img.id === item.image);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-PH", {
@@ -25,18 +23,19 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
 
   return (
     <Card className="flex flex-col overflow-hidden border-2 border-transparent transition-all hover:border-primary hover:shadow-lg">
-      {image && (
-        <div className="relative h-48 w-full">
+      <div className="relative h-48 w-full bg-muted flex items-center justify-center">
+        {item.imageUrl ? (
           <Image
-            src={image.imageUrl}
+            src={item.imageUrl}
             alt={item.name}
             fill
             className="object-cover"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            data-ai-hint={image.imageHint}
           />
-        </div>
-      )}
+        ) : (
+            <Coffee className="h-16 w-16 text-muted-foreground" />
+        )}
+      </div>
       <CardHeader>
         <CardTitle className="font-headline text-2xl">{item.name}</CardTitle>
         <CardDescription className="h-10">{item.description}</CardDescription>

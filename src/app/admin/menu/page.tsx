@@ -3,13 +3,9 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection, doc } from 'firebase/firestore';
+import { collection, doc, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import {
-  addDocumentNonBlocking,
-  updateDocumentNonBlocking,
-  deleteDocumentNonBlocking,
-} from '@/firebase/non-blocking-updates';
+
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -83,7 +79,7 @@ export default function MenuManagementPage() {
     defaultValues: {
       name: '',
       description: '',
-      price: undefined,
+      price: 0,
     },
   });
 
@@ -92,14 +88,18 @@ export default function MenuManagementPage() {
     form.reset({
       name: '',
       description: '',
-      price: undefined,
+      price: 0,
     });
     setIsFormDialogOpen(true);
   };
 
   const handleEdit = (item: MenuItem) => {
     setEditingItem(item);
-    form.reset(item);
+    form.reset({
+        name: item.name,
+        description: item.description || '',
+        price: item.price || 0,
+    });
     setIsFormDialogOpen(true);
   };
 
@@ -108,19 +108,28 @@ export default function MenuManagementPage() {
     setIsDeleteDialogOpen(true);
   };
   
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!firestore || !itemToDelete) return;
-    const docRef = doc(firestore, 'menu_items', itemToDelete.id);
-    deleteDocumentNonBlocking(docRef);
-    toast({
-      title: 'Deleted!',
-      description: `"${itemToDelete.name}" has been removed.`,
-    });
-    setIsDeleteDialogOpen(false);
-    setItemToDelete(null);
+    try {
+        const docRef = doc(firestore, 'menu_items', itemToDelete.id);
+        await deleteDoc(docRef);
+        toast({
+            title: 'Deleted!',
+            description: `"${itemToDelete.name}" has been removed.`,
+        });
+    } catch(e: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Uh oh! Something went wrong.',
+            description: e.message || 'Could not delete item.',
+        });
+    } finally {
+        setIsDeleteDialogOpen(false);
+        setItemToDelete(null);
+    }
   };
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -130,31 +139,38 @@ export default function MenuManagementPage() {
       return;
     }
     
-    if (editingItem) {
-        const docRef = doc(firestore, 'menu_items', editingItem.id);
-        updateDocumentNonBlocking(docRef, values);
+    try {
+        if (editingItem) {
+            const docRef = doc(firestore, 'menu_items', editingItem.id);
+            await updateDoc(docRef, values);
+            toast({
+                title: 'Success!',
+                description: `"${values.name}" has been updated.`,
+            });
+        } else {
+            const menuItemsCollection = collection(firestore, 'menu_items');
+            await addDoc(menuItemsCollection, {
+                ...values,
+                imageUrl: '',
+            });
+            toast({
+                title: 'Success!',
+                description: `"${values.name}" has been added to the menu.`,
+            });
+        }
+        form.reset();
+        setIsFormDialogOpen(false);
+        setEditingItem(null);
+    } catch(e: any) {
         toast({
-            title: 'Success!',
-            description: `"${values.name}" has been updated.`,
-        });
-    } else {
-        const menuItemsCollection = collection(firestore, 'menu_items');
-        addDocumentNonBlocking(menuItemsCollection, {
-            ...values,
-            image: '',
-        });
-        toast({
-            title: 'Success!',
-            description: `"${values.name}" has been added to the menu.`,
+            variant: 'destructive',
+            title: 'Uh oh! Something went wrong.',
+            description: e.message || 'Could not save item.',
         });
     }
-
-    form.reset();
-    setIsFormDialogOpen(false);
-    setEditingItem(null);
   }
 
-  const handleShowOnMenuChange = (item: MenuItem, checked: boolean) => {
+  const handleShowOnMenuChange = async (item: MenuItem, checked: boolean) => {
     if (!firestore || !menuItems) return;
 
     const featuredCount = menuItems.filter(i => i.showInTodaysMenu).length;
@@ -164,16 +180,24 @@ export default function MenuManagementPage() {
         title: 'Limit Reached',
         description: 'You can only feature a maximum of 6 items on the homepage menu.',
       });
-      // Revert the switch state visually if possible, or re-render will fix it
+      // Re-render will revert the switch state
       return;
     }
 
-    const docRef = doc(firestore, 'menu_items', item.id);
-    updateDocumentNonBlocking(docRef, { showInTodaysMenu: checked });
-    toast({
-        title: 'Menu Updated',
-        description: `"${item.name}" will now ${checked ? 'be shown on' : 'be hidden from'} the homepage menu.`,
-    });
+    try {
+        const docRef = doc(firestore, 'menu_items', item.id);
+        await updateDoc(docRef, { showInTodaysMenu: checked });
+        toast({
+            title: 'Menu Updated',
+            description: `"${item.name}" will now ${checked ? 'be shown on' : 'be hidden from'} the homepage menu.`,
+        });
+    } catch (e: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Uh oh! Something went wrong.',
+            description: e.message || 'Could not update item.',
+        });
+    }
   }
 
   const filteredMenuItems = menuItems?.filter(item => 
@@ -311,7 +335,7 @@ export default function MenuManagementPage() {
                     </TableCell>
                     <TableCell>
                       <Switch
-                        checked={item.showInTodaysMenu}
+                        checked={!!item.showInTodaysMenu}
                         onCheckedChange={(checked) => handleShowOnMenuChange(item, checked)}
                         aria-label="Show on Today's Menu"
                       />

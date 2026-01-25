@@ -5,8 +5,8 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/context/CartContext";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import type { CartItem, MenuItem } from "@/types";
+import { Coffee } from "lucide-react";
 
 interface CartItemProps {
   cartItem: CartItem;
@@ -15,7 +15,6 @@ interface CartItemProps {
 
 export default function CartItemComponent({ cartItem, menuItem }: CartItemProps) {
   const { updateItemQuantity, removeFromCart } = useCart();
-  const image = PlaceHolderImages.find((img) => img.id === menuItem.image);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("en-PH", {
@@ -26,18 +25,19 @@ export default function CartItemComponent({ cartItem, menuItem }: CartItemProps)
   
   return (
     <div className="flex items-center gap-4 py-4">
-      {image && (
-        <div className="relative h-16 w-16 overflow-hidden rounded-md">
+      <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-md bg-muted flex items-center justify-center">
+        {menuItem.imageUrl ? (
           <Image
-            src={image.imageUrl}
+            src={menuItem.imageUrl}
             alt={menuItem.name}
             fill
             className="object-cover"
             sizes="64px"
-            data-ai-hint={image.imageHint}
           />
-        </div>
-      )}
+        ) : (
+          <Coffee className="h-8 w-8 text-muted-foreground" />
+        )}
+      </div>
       <div className="flex-grow">
         <h3 className="font-semibold">{menuItem.name}</h3>
         <p className="text-sm text-muted-foreground">{formatPrice(menuItem.price || 0)}</p>
