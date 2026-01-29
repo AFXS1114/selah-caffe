@@ -1,27 +1,43 @@
 'use client';
+
 import ReviewCard from './ReviewCard';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 import type { Review } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ReviewList() {
   const firestore = useFirestore();
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const reviewsQuery = useMemoFirebase(
-    () =>
-      firestore
-        ? query(
-            collection(firestore, 'reviews'),
-            where('showOnHomepage', '==', true),
-            orderBy('createdAt', 'desc'),
-            limit(6)
-          )
-        : null,
-    [firestore]
-  );
+  useEffect(() => {
+    // Don't run the effect if the firestore instance isn't available yet
+    if (!firestore) {
+      return;
+    }
 
-  const { data: reviews, isLoading } = useCollection<Review>(reviewsQuery);
+    const loadReviews = async () => {
+      try {
+        const q = query(
+          collection(firestore, 'reviews'),
+          where('showOnHomepage', '==', true),
+          orderBy('createdAt', 'desc'),
+          limit(6)
+        );
+
+        const snap = await getDocs(q);
+        setReviews(snap.docs.map(d => ({ id: d.id, ...d.data() } as Review)));
+      } catch (error) {
+        console.error("Error loading reviews:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadReviews();
+  }, [firestore]); // Rerun the effect when firestore becomes available
 
   return (
     <section id="reviews" className="py-16 md:py-24 bg-background">
@@ -34,6 +50,7 @@ export default function ReviewList() {
             Hear from our community of coffee lovers.
           </p>
         </div>
+
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
           {isLoading &&
             Array.from({ length: 3 }).map((_, i) => (
@@ -45,8 +62,9 @@ export default function ReviewList() {
                 </div>
               </div>
             ))}
-          {!isLoading && reviews && reviews.length > 0 ? (
-            reviews.map((review) => <ReviewCard key={review.id} review={review} />)
+
+          {!isLoading && reviews.length > 0 ? (
+            reviews.map(review => <ReviewCard key={review.id} review={review} />)
           ) : (
             !isLoading && (
               <p className="col-span-full text-center text-muted-foreground">
