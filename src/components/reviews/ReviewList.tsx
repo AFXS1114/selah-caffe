@@ -20,15 +20,20 @@ export default function ReviewList() {
 
     const loadReviews = async () => {
       try {
+        // First, query the most recent reviews
         const q = query(
           collection(firestore, 'reviews'),
-          where('showOnHomepage', '==', true),
           orderBy('createdAt', 'desc'),
-          limit(6)
+          limit(20) // Fetch a larger batch to filter from
         );
 
         const snap = await getDocs(q);
-        setReviews(snap.docs.map(d => ({ id: d.id, ...d.data() } as Review)));
+        
+        // Now, filter them on the client-side
+        const allReviews = snap.docs.map(d => ({ id: d.id, ...d.data() } as Review));
+        const visibleReviews = allReviews.filter(review => review.showOnHomepage).slice(0, 6);
+
+        setReviews(visibleReviews);
       } catch (error) {
         console.error("Error loading reviews:", error);
       } finally {
