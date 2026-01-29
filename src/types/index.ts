@@ -11,3 +11,12 @@ export type CartItem = {
   id: string;
   quantity: number;
 };
+
+export type Review = {
+    id: string;
+    name: string;
+    reviewText: string;
+    rating: number;
+    showOnHomepage: boolean;
+    createdAt: any; // Can be Firebase Timestamp
+};

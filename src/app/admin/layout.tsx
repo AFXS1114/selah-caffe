@@ -12,6 +12,7 @@ import {
   Coffee,
   Settings,
   ChevronDown,
+  MessageSquare,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -95,6 +96,17 @@ export default function AdminLayout({
                   </div>
                 )}
               </div>
+
+              <Link
+                href="/admin/reviews"
+                className={cn(
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                  isActive('/admin/reviews') && 'bg-muted text-primary'
+                )}
+              >
+                <MessageSquare className="h-4 w-4" />
+                Review Management
+              </Link>
 
               <Link
                 href="#"
