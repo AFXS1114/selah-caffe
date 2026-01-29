@@ -7,10 +7,9 @@ service cloud.firestore {
     }
 
     match /reviews/{reviewId} {
-      // Allow public read and creation of reviews
-      allow read, create: if true;
-      // Allow updates and deletes (should be restricted to admin in production)
-      allow update, delete: if true;
+      // Allow public read and write access to reviews.
+      // In a production app, write access should be restricted.
+      allow read, write: if true;
     }
   }
 }
