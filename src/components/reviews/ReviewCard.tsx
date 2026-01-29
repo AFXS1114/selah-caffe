@@ -1,7 +1,6 @@
 'use client';
-import Image from 'next/image';
-import { Card, CardContent } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card } from '@/components/ui/card';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Star, Quote, User as UserIcon } from 'lucide-react';
 import type { Review } from '@/types';
 
@@ -33,7 +32,6 @@ export default function ReviewCard({ review }: ReviewCardProps) {
         <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
                  <Avatar>
-                    <AvatarImage src={`https://i.pravatar.cc/150?u=${review.id}`} alt={review.name} />
                     <AvatarFallback>
                         <UserIcon />
                     </AvatarFallback>
