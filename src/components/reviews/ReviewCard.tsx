@@ -15,7 +15,7 @@ const StarRating = ({ rating }: { rating: number }) => (
       <Star
         key={i}
         className={`h-5 w-5 ${
-          i < rating ? 'fill-yellow-400 text-yellow-400' : 'fill-muted stroke-muted-foreground'
+          i < rating ? 'fill-primary text-primary' : 'fill-muted stroke-muted-foreground'
         }`}
       />
     ))}
@@ -24,10 +24,10 @@ const StarRating = ({ rating }: { rating: number }) => (
 
 export default function ReviewCard({ review }: ReviewCardProps) {
   return (
-    <Card className="flex h-full flex-col justify-between overflow-hidden bg-card p-6 shadow-md transition-all hover:shadow-xl">
+    <Card className="flex h-full flex-col justify-between overflow-hidden border-border/50 bg-card p-6 shadow-md transition-all hover:shadow-xl">
       <div>
-        <Quote className="h-8 w-8 text-primary/50" />
-        <p className="mt-4 text-muted-foreground italic">"{review.reviewText}"</p>
+        <Quote className="h-12 w-12 text-primary/30" />
+        <p className="mt-4 text-foreground/80 italic">"{review.reviewText}"</p>
       </div>
       <div className="mt-6">
         <div className="flex items-center justify-between">
