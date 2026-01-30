@@ -1,22 +1,19 @@
-"use client";
+'use client';
 
 import { useEffect, useState } from 'react';
-import MenuItemCard from "./MenuItemCard";
-import { useFirestore } from "@/firebase";
-import { collection, query, where, limit, getDocs } from "firebase/firestore";
-import type { MenuItem } from "@/types";
-import { Skeleton } from "@/components/ui/skeleton";
+import MenuItemCard from './MenuItemCard';
+import { collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import type { MenuItem } from '@/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function MenuList() {
-  const firestore = useFirestore();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const firestore = useFirestore();
 
   useEffect(() => {
-    // Don't run the effect if the firestore instance isn't available yet
-    if (!firestore) {
-      return;
-    }
+    if (!firestore) return;
 
     const loadMenuItems = async () => {
       try {
@@ -41,7 +38,7 @@ export default function MenuList() {
     };
 
     loadMenuItems();
-  }, [firestore]); // Rerun the effect when firestore becomes available
+  }, [firestore]);
 
   return (
     <section id="menu" className="py-16 md:py-24 bg-secondary/30">
@@ -54,6 +51,7 @@ export default function MenuList() {
             Handcrafted with passion, just for you.
           </p>
         </div>
+
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
           {isLoading &&
             Array.from({ length: 3 }).map((_, i) => (
