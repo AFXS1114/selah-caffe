@@ -13,7 +13,9 @@ export default function MenuList() {
   const firestore = useFirestore();
 
   useEffect(() => {
-    if (!firestore) return;
+    if (!firestore) {
+      return;
+    }
 
     const loadMenuItems = async () => {
       try {
