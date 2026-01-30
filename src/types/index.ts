@@ -1,10 +1,18 @@
-export type MenuItem = {
+export type MenuCategory = {
   id: string;
   name: string;
+  order: number;
+  isVisible: boolean;
+};
+
+export type MenuItem = {
+  id: string;
+  name:string;
   description?: string;
   price?: number;
   imageUrl?: string;
   showInTodaysMenu?: boolean;
+  categoryId?: string;
 };
 
 export type CartItem = {

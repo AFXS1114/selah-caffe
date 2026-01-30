@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import type { SiteSettings } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Menu } from 'lucide-react';
 
 const formSchema = z.object({
   aboutContent: z.string().min(10, {
@@ -83,47 +85,67 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold md:text-2xl">Settings</h1>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Homepage Content</CardTitle>
-          <CardDescription>Manage the content displayed on your public-facing homepage.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-1/4" />
-              <Skeleton className="h-32 w-full" />
-              <Skeleton className="h-10 w-24" />
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Homepage Content</CardTitle>
+            <CardDescription>Manage the content displayed on your public-facing homepage.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-8 w-1/4" />
+                <Skeleton className="h-32 w-full" />
+                <Skeleton className="h-10 w-24" />
+              </div>
+            ) : (
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                  <FormField
+                    control={form.control}
+                    name="aboutContent"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-lg">About Section</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Tell your customers about your coffee shop..."
+                            className="min-h-[200px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          This content will be displayed in the "About Selah" section on your homepage. Use double line breaks for new paragraphs.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button type="submit">Save Changes</Button>
+                </form>
+              </Form>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Menu Configuration</CardTitle>
+            <CardDescription>Manage your menu structure, including categories and item organization.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-4">
+              <p className="text-sm text-muted-foreground">
+                Use the category manager to create and organize the tabs that will be displayed on your public menu page.
+              </p>
+              <Button asChild className="w-fit">
+                <Link href="/admin/menu/categories">
+                  <Menu className="mr-2 h-4 w-4" /> Manage Menu Categories
+                </Link>
+              </Button>
             </div>
-          ) : (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                <FormField
-                  control={form.control}
-                  name="aboutContent"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-lg">About Section</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Tell your customers about your coffee shop..."
-                          className="min-h-[200px]"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        This content will be displayed in the "About Selah" section on your homepage. Use double line breaks for new paragraphs.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit">Save Changes</Button>
-              </form>
-            </Form>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
     </main>
   );
 }

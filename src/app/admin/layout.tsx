@@ -13,6 +13,7 @@ import {
   Settings,
   ChevronDown,
   MessageSquare,
+  Shapes,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -83,6 +84,16 @@ export default function AdminLayout({
                           >
                               Full Menu
                           </Link>
+                           <Link
+                              href="/admin/menu/categories"
+                              className={cn(
+                                'flex items-center gap-3 rounded-lg pl-4 pr-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                                isActive('/admin/menu/categories') && 'bg-muted text-primary'
+                              )}
+                            >
+                              <Shapes className="h-4 w-4" />
+                              Categories
+                            </Link>
                           <Link
                               href="/admin/menu/todays-menu"
                               className={cn(

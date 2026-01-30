@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection, doc, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, addDoc, updateDoc, deleteDoc, query, orderBy } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 
 import { Button } from '@/components/ui/button';
@@ -46,8 +46,15 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlusCircle, Pencil, Trash, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { MenuItem } from '@/types';
+import type { MenuItem, MenuCategory } from '@/types';
 import { Switch } from '@/components/ui/switch';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const formSchema = z.object({
   name: z.string().min(2, {
@@ -55,6 +62,7 @@ const formSchema = z.object({
   }),
   description: z.string().optional(),
   price: z.coerce.number().min(0, "Price can't be negative.").optional(),
+  categoryId: z.string().min(1, { message: 'Please select a category.' }),
 });
 
 export default function MenuManagementPage() {
@@ -71,8 +79,13 @@ export default function MenuManagementPage() {
     () => (firestore ? collection(firestore, 'menu_items') : null),
     [firestore]
   );
-
   const { data: menuItems, isLoading } = useCollection<MenuItem>(menuItemsCollection);
+
+  const categoriesQuery = useMemoFirebase(
+    () => (firestore ? query(collection(firestore, 'menu_categories'), orderBy('order')) : null),
+    [firestore]
+  );
+  const { data: categories, isLoading: isLoadingCategories } = useCollection<MenuCategory>(categoriesQuery);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -80,6 +93,7 @@ export default function MenuManagementPage() {
       name: '',
       description: '',
       price: 0,
+      categoryId: '',
     },
   });
 
@@ -89,6 +103,7 @@ export default function MenuManagementPage() {
       name: '',
       description: '',
       price: 0,
+      categoryId: '',
     });
     setIsFormDialogOpen(true);
   };
@@ -99,6 +114,7 @@ export default function MenuManagementPage() {
         name: item.name,
         description: item.description || '',
         price: item.price || 0,
+        categoryId: item.categoryId || '',
     });
     setIsFormDialogOpen(true);
   };
@@ -152,6 +168,7 @@ export default function MenuManagementPage() {
             await addDoc(menuItemsCollection, {
                 ...values,
                 imageUrl: '',
+                showInTodaysMenu: false,
             });
             toast({
                 title: 'Success!',
@@ -209,7 +226,7 @@ export default function MenuManagementPage() {
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold md:text-2xl">Menu Management</h1>
-        <Button onClick={handleAddNew}>
+        <Button onClick={handleAddNew} disabled={isLoadingCategories}>
           <PlusCircle className="mr-2 h-4 w-4" /> Add New Item
         </Button>
       </div>
@@ -224,6 +241,34 @@ export default function MenuManagementPage() {
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="categoryId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {isLoadingCategories ? (
+                            <SelectItem value="loading" disabled>Loading...</SelectItem>
+                        ) : (
+                            categories?.map((cat) => (
+                                <SelectItem key={cat.id} value={cat.id}>
+                                {cat.name}
+                                </SelectItem>
+                            ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="name"
@@ -311,16 +356,17 @@ export default function MenuManagementPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
+                <TableHead>Category</TableHead>
                 <TableHead>Description</TableHead>
                 <TableHead>Price</TableHead>
-                <TableHead>Show on Menu</TableHead>
+                <TableHead>Show on Today's Menu</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">
+                  <TableCell colSpan={6} className="text-center">
                     Loading menu...
                   </TableCell>
                 </TableRow>
@@ -329,6 +375,7 @@ export default function MenuManagementPage() {
                 filteredMenuItems.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.name}</TableCell>
+                    <TableCell>{categories?.find(c => c.id === item.categoryId)?.name || 'N/A'}</TableCell>
                     <TableCell>{item.description || 'N/A'}</TableCell>
                     <TableCell>
                       {item.price ? `₱${item.price.toFixed(2)}` : 'N/A'}
@@ -353,7 +400,7 @@ export default function MenuManagementPage() {
               ) : (
                 !isLoading && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center">
+                    <TableCell colSpan={6} className="text-center">
                       No menu items found.
                     </TableCell>
                   </TableRow>
