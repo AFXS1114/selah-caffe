@@ -20,3 +20,8 @@ export type Review = {
     showOnHomepage: boolean;
     createdAt: any; // Can be Firebase Timestamp
 };
+
+export type SiteSettings = {
+    id: string;
+    aboutContent: string;
+};

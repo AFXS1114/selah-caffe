@@ -75,6 +75,18 @@
         "reviewText",
         "rating"
       ]
+    },
+    "SiteSettings": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SiteSettings",
+      "type": "object",
+      "description": "Stores general site-wide configuration and content.",
+      "properties": {
+        "aboutContent": {
+          "type": "string",
+          "description": "The content for the 'About' section on the homepage."
+        }
+      }
     }
   },
   "auth": {
@@ -116,8 +128,18 @@
             }
           ]
         }
+      },
+      {
+        "path": "/settings/config",
+        "definition": {
+            "entityName": "SiteSettings",
+            "schema": {
+                "$ref": "#/backend/entities/SiteSettings"
+            },
+            "description": "A single document to store site-wide settings. The document ID is always 'config'."
+        }
       }
     ],
-    "reasoning": "The data structure is designed to store menu items and customer reviews for the Selah Coffee Orders application. Since the application is client-side only and does not require user-specific data or complex authorization, a single collection `menu_items` is used to store all menu items, and a `reviews` collection stores customer feedback. This simplifies data management and retrieval."
+    "reasoning": "The data structure is designed to store menu items and customer reviews for the Selah Coffee Orders application. Since the application is client-side only and does not require user-specific data or complex authorization, a single collection `menu_items` is used to store all menu items, and a `reviews` collection stores customer feedback. A new single-document collection `settings` is added to store site-wide configurable content, like the About page text."
   }
 }
