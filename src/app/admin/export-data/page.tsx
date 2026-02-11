@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import { collection, query, where } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { format, subDays } from 'date-fns';
-import { DateRange } from 'react-day-picker';
 import * as XLSX from 'xlsx';
 
 import { Button } from '@/components/ui/button';
@@ -34,10 +33,8 @@ type SalesItem = {
 
 export default function ExportDataPage() {
   const firestore = useFirestore();
-  const [date, setDate] = useState<DateRange | undefined>({
-    from: subDays(new Date(), 29),
-    to: new Date(),
-  });
+  const [fromDate, setFromDate] = useState<Date | undefined>(subDays(new Date(), 29));
+  const [toDate, setToDate] = useState<Date | undefined>(new Date());
 
   const completedOrdersQuery = useMemoFirebase(
     () =>
@@ -67,21 +64,24 @@ export default function ExportDataPage() {
     );
 
     let filteredData = flattened;
-    if (date?.from) {
+    if (fromDate) {
       filteredData = flattened.filter(item => {
           const itemDate = item.createdAt;
-          if (date.to) {
-              const toDate = new Date(date.to);
-              toDate.setHours(23, 59, 59, 999);
-              return itemDate >= date.from && itemDate <= toDate;
+          const fromDateStart = new Date(fromDate);
+          fromDateStart.setHours(0, 0, 0, 0);
+
+          if (toDate) {
+              const toDateEnd = new Date(toDate);
+              toDateEnd.setHours(23, 59, 59, 999);
+              return itemDate >= fromDateStart && itemDate <= toDateEnd;
           }
-          return itemDate >= date.from;
+          return itemDate >= fromDateStart;
       });
     }
 
     return filteredData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
-  }, [completedOrders, date]);
+  }, [completedOrders, fromDate, toDate]);
   
   const grandTotal = useMemo(() => {
       return salesData.reduce((acc, item) => acc + item.total, 0);
@@ -91,7 +91,6 @@ export default function ExportDataPage() {
     const exportItems = salesData.map(item => ({
         Date: item.date,
         Menu: item.menuName,
-        Qty: item.quantity,
         Price: item.price,
         'Total Sales': item.total,
     }));
@@ -103,13 +102,13 @@ export default function ExportDataPage() {
     // Add a row for the grand total
     if (exportItems.length > 0) {
         XLSX.utils.sheet_add_aoa(worksheet, [
-            ["", "", "", "Grand Total:", grandTotal]
+            ["", "", "Grand Total:", grandTotal]
         ], { origin: -1 });
     }
 
-    const fromDate = date?.from ? format(date.from, 'yyyy-MM-dd') : 'start';
-    const toDate = date?.to ? format(date.to, 'yyyy-MM-dd') : 'today';
-    XLSX.writeFile(workbook, `Selah_Sales_${fromDate}_to_${toDate}.xlsx`);
+    const fromDateStr = fromDate ? format(fromDate, 'yyyy-MM-dd') : 'start';
+    const toDateStr = toDate ? format(toDate, 'yyyy-MM-dd') : 'today';
+    XLSX.writeFile(workbook, `Selah_Sales_${fromDateStr}_to_${toDateStr}.xlsx`);
   };
   
   const formatPrice = (price: number) => {
@@ -133,42 +132,55 @@ export default function ExportDataPage() {
                 <CardDescription>View and export sales data within a specific date range.</CardDescription>
               </div>
               <div className="flex items-center gap-2">
-                 <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        id="date"
-                        variant={"outline"}
-                        className={cn(
-                          "w-[300px] justify-start text-left font-normal",
-                          !date && "text-muted-foreground"
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {date?.from ? (
-                          date.to ? (
-                            <>
-                              {format(date.from, "LLL dd, y")} -{" "}
-                              {format(date.to, "LLL dd, y")}
-                            </>
-                          ) : (
-                            format(date.from, "LLL dd, y")
-                          )
-                        ) : (
-                          <span>Pick a date</span>
-                        )}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="end">
-                      <Calendar
-                        initialFocus
-                        mode="range"
-                        defaultMonth={date?.from}
-                        selected={date}
-                        onSelect={setDate}
-                        numberOfMonths={2}
-                      />
-                    </PopoverContent>
-                </Popover>
+                 <div className="flex items-center gap-2">
+                    <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            id="date-from"
+                            variant={"outline"}
+                            className={cn(
+                              "w-[180px] justify-start text-left font-normal",
+                              !fromDate && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {fromDate ? format(fromDate, "LLL dd, y") : <span>From Date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={fromDate}
+                            onSelect={setFromDate}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                    </Popover>
+                    <span className="text-muted-foreground">-</span>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            id="date-to"
+                            variant={"outline"}
+                            className={cn(
+                              "w-[180px] justify-start text-left font-normal",
+                              !toDate && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {toDate ? format(toDate, "LLL dd, y") : <span>To Date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={toDate}
+                            onSelect={setToDate}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                    </Popover>
+                </div>
                 <Button onClick={handleExport} disabled={isLoading || salesData.length === 0}>
                   <FileDown className="mr-2 h-4 w-4" />
                   Export to Excel
@@ -182,32 +194,30 @@ export default function ExportDataPage() {
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Menu</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
                 <TableHead className="text-right">Price</TableHead>
                 <TableHead className="text-right">Total Sales</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={5} className="text-center h-24"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center h-24"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></TableCell></TableRow>
               ) : salesData.length > 0 ? (
                 <>
                     {salesData.map((item, index) => (
                     <TableRow key={index}>
                         <TableCell>{item.date}</TableCell>
                         <TableCell className="font-medium">{item.menuName}</TableCell>
-                        <TableCell className="text-right">{item.quantity}</TableCell>
                         <TableCell className="text-right">{formatPrice(item.price)}</TableCell>
                         <TableCell className="text-right">{formatPrice(item.total)}</TableCell>
                     </TableRow>
                     ))}
                      <TableRow className="font-bold bg-muted/50 hover:bg-muted/60">
-                        <TableCell colSpan={4} className="text-right text-base">Grand Total</TableCell>
+                        <TableCell colSpan={3} className="text-right text-base">Grand Total</TableCell>
                         <TableCell className="text-right text-base">{formatPrice(grandTotal)}</TableCell>
                     </TableRow>
                 </>
               ) : (
-                <TableRow><TableCell colSpan={5} className="text-center h-24">No sales data for the selected period.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center h-24">No sales data for the selected period.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
