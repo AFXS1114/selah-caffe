@@ -16,6 +16,7 @@ import {
   Shapes,
   ClipboardPlus,
   Printer,
+  FileDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -178,6 +179,16 @@ export default function AdminLayout({
               >
                 <ClipboardPlus className="h-4 w-4" />
                 Take Order
+              </Link>
+              <Link
+                href="/admin/export-data"
+                className={cn(
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                  isActive('/admin/export-data') && 'bg-muted text-primary'
+                )}
+              >
+                <FileDown className="h-4 w-4" />
+                Export Data
               </Link>
               <Link
                 href="#"
