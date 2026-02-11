@@ -7,6 +7,8 @@ import { format, subDays } from 'date-fns';
 import * as XLSX from 'xlsx';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Table,
   TableBody,
@@ -16,11 +18,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Calendar as CalendarIcon, FileDown, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { FileDown, Loader2 } from 'lucide-react';
 import type { Order } from '@/types';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
 
 
 type SalesItem = {
@@ -33,12 +32,12 @@ type SalesItem = {
 
 export default function ExportDataPage() {
   const firestore = useFirestore();
-  const [fromDate, setFromDate] = useState<Date | undefined>();
-  const [toDate, setToDate] = useState<Date | undefined>();
+  const [fromDate, setFromDate] = useState<string>('');
+  const [toDate, setToDate] = useState<string>('');
 
   useEffect(() => {
-    setFromDate(subDays(new Date(), 29));
-    setToDate(new Date());
+    setToDate(format(new Date(), 'yyyy-MM-dd'));
+    setFromDate(format(subDays(new Date(), 29), 'yyyy-MM-dd'));
   }, []);
 
   const completedOrdersQuery = useMemoFirebase(
@@ -61,12 +60,14 @@ export default function ExportDataPage() {
     const filteredOrders = completedOrders.filter(order => {
         const orderDate = order.createdAt.toDate();
         if (fromDate) {
-            const fromDateStart = new Date(fromDate);
+            const [y, m, d] = fromDate.split('-').map(Number);
+            const fromDateStart = new Date(y, m - 1, d);
             fromDateStart.setHours(0, 0, 0, 0);
             if (orderDate < fromDateStart) return false;
         }
         if (toDate) {
-            const toDateEnd = new Date(toDate);
+            const [y, m, d] = toDate.split('-').map(Number);
+            const toDateEnd = new Date(y, m - 1, d);
             toDateEnd.setHours(23, 59, 59, 999);
             if (orderDate > toDateEnd) return false;
         }
@@ -133,8 +134,8 @@ export default function ExportDataPage() {
         ], { origin: -1 });
     }
 
-    const fromDateStr = fromDate ? format(fromDate, 'yyyy-MM-dd') : 'start';
-    const toDateStr = toDate ? format(toDate, 'yyyy-MM-dd') : 'today';
+    const fromDateStr = fromDate || 'start';
+    const toDateStr = toDate || 'today';
     XLSX.writeFile(workbook, `Selah_Sales_${fromDateStr}_to_${toDateStr}.xlsx`);
   };
   
@@ -158,59 +159,31 @@ export default function ExportDataPage() {
                 <CardTitle>Sales Report</CardTitle>
                 <CardDescription>View and export sales data within a specific date range.</CardDescription>
               </div>
-              <div className="flex flex-col sm:items-end gap-2">
-                 <div className="flex items-center gap-2">
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-[180px] justify-start text-left font-normal",
-                            !fromDate && "text-muted-foreground"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {fromDate ? format(fromDate, "LLL dd, y") : <span>From Date</span>}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                        <Calendar
-                          mode="single"
-                          selected={fromDate}
-                          onSelect={setFromDate}
-                          disabled={(date) =>
-                            (toDate && date > toDate) || date > new Date()
-                          }
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <span className="text-muted-foreground">-</span>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-[180px] justify-start text-left font-normal",
-                            !toDate && "text-muted-foreground"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {toDate ? format(toDate, "LLL dd, y") : <span>To Date</span>}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                        <Calendar
-                          mode="single"
-                          selected={toDate}
-                          onSelect={setToDate}
-                          disabled={(date) =>
-                            (fromDate && date < fromDate) || date > new Date()
-                          }
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
+              <div className="flex flex-col sm:items-end gap-4">
+                 <div className="flex flex-col sm:flex-row items-start sm:items-end gap-2">
+                    <div className="grid w-full max-w-sm items-center gap-1.5">
+                      <Label htmlFor="date-from">From</Label>
+                      <Input 
+                        id="date-from"
+                        type="date" 
+                        value={fromDate}
+                        onChange={(e) => setFromDate(e.target.value)}
+                        className="w-[180px]"
+                        max={toDate || undefined}
+                      />
+                    </div>
+                    <div className="grid w-full max-w-sm items-center gap-1.5">
+                       <Label htmlFor="date-to">To</Label>
+                       <Input 
+                        id="date-to"
+                        type="date" 
+                        value={toDate}
+                        onChange={(e) => setToDate(e.target.value)}
+                        className="w-[180px]"
+                        min={fromDate || undefined}
+                        max={format(new Date(), 'yyyy-MM-dd')}
+                      />
+                    </div>
                 </div>
                 <Button onClick={handleExport} disabled={isLoading || salesData.length === 0}>
                   <FileDown className="mr-2 h-4 w-4" />
