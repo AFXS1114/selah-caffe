@@ -68,10 +68,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       localStorage.setItem("selah_cart", JSON.stringify(cartItems));
-       if (cartItems.length > 0 && customerInfo) {
+      if (customerInfo) {
         localStorage.setItem("selah_customer_info", JSON.stringify(customerInfo));
-      } else if (cartItems.length === 0) {
-        // Also clear customer info if cart is emptied
+      } else {
         localStorage.removeItem("selah_customer_info");
       }
     } catch (error) {
@@ -92,8 +91,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [...prevItems, { id: item.id, quantity: 1 }];
     });
     toast({
-      title: "Added to cart",
-      description: `${item.name} is now in your cart.`,
+      title: "Added to order",
+      description: `${item.name} is now in your order.`,
     });
   };
 
@@ -154,7 +153,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clearCart = () => {
     setCartItems([]);
     setCustomerInfo(null);
-     localStorage.removeItem("selah_customer_info");
+    localStorage.removeItem("selah_customer_info");
+    toast({
+      title: "Session Ended",
+      description: "Your cart and customer information have been cleared.",
+    });
   };
 
   const placeOrder = async () => {
@@ -190,10 +193,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       toast({
         title: 'Order Placed!',
-        description: 'Your order has been sent to the kitchen.'
+        description: 'Your order has been sent. You can add more items to a new order.'
       });
 
-      clearCart();
+      setCartItems([]); // Only clear items, not customer info
       setCartOpen(false);
 
     } catch (e: any) {
