@@ -139,7 +139,7 @@ export default function TakeOrderPage() {
 
   return (
     <main className="flex flex-col h-[calc(100vh-60px)]">
-        <header className="flex items-center justify-between border-b p-4">
+        <header className="hidden items-center justify-between border-b p-4 md:flex">
             <h1 className="text-lg font-semibold md:text-2xl flex items-center gap-2">
                 <ClipboardPlus/> Take Order
             </h1>
