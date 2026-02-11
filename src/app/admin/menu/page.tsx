@@ -55,6 +55,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 const formSchema = z.object({
   name: z.string().min(2, {
@@ -226,9 +232,22 @@ export default function MenuManagementPage() {
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold md:text-2xl">Menu Management</h1>
-        <Button onClick={handleAddNew} disabled={isLoadingCategories}>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add New Item
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="inline-block"> {/* Wrapper for tooltip on disabled button */}
+                <Button onClick={handleAddNew} disabled={isLoadingCategories || !categories || categories.length === 0}>
+                  <PlusCircle className="mr-2 h-4 w-4" /> Add New Item
+                </Button>
+              </div>
+            </TooltipTrigger>
+            {(!categories || categories.length === 0) && !isLoadingCategories && (
+              <TooltipContent>
+                <p>Please create a category before adding items.</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
