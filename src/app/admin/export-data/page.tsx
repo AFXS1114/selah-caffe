@@ -153,12 +153,12 @@ export default function ExportDataPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div>
                 <CardTitle>Sales Report</CardTitle>
                 <CardDescription>View and export sales data within a specific date range.</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:items-end gap-2">
                  <div className="flex items-center gap-2">
                     <Popover>
                       <PopoverTrigger asChild>
