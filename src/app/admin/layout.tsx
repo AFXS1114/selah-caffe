@@ -27,6 +27,7 @@ export default function AdminLayout({
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
   const isMenuActive = pathname.startsWith('/admin/menu');
+  const isOrdersActive = pathname.startsWith('/admin/orders');
   const [isMenuOpen, setIsMenuOpen] = useState(isMenuActive);
 
   const handleMenuToggle = () => {
@@ -120,8 +121,11 @@ export default function AdminLayout({
               </Link>
 
               <Link
-                href="#"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                href="/admin/orders"
+                className={cn(
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                  isOrdersActive && 'bg-muted text-primary'
+                )}
               >
                 <ClipboardList className="h-4 w-4" />
                 Order Management

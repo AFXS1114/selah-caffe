@@ -33,3 +33,19 @@ export type SiteSettings = {
     id: string;
     aboutContent: string;
 };
+
+export const ORDER_STATUSES = ['pending', 'preparing', 'completed', 'cancelled'] as const;
+
+export type Order = {
+  id: string;
+  customerInfo: string;
+  items: {
+    menuItemId: string;
+    name: string;
+    price: number;
+    quantity: number;
+  }[];
+  total: number;
+  status: (typeof ORDER_STATUSES)[number];
+  createdAt: any; // Can be Firebase Timestamp
+};

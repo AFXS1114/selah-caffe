@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from "react
 import type { CartItem, MenuItem } from "@/types";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import CustomerInfoModal from "@/components/cart/CustomerInfoModal";
 
 interface CartContextType {
@@ -20,6 +20,7 @@ interface CartContextType {
   getCartCount: () => number;
   getCartTotal: () => number;
   clearCart: () => void;
+  placeOrder: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -69,7 +70,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       localStorage.setItem("selah_cart", JSON.stringify(cartItems));
        if (cartItems.length > 0 && customerInfo) {
         localStorage.setItem("selah_customer_info", JSON.stringify(customerInfo));
-      } else {
+      } else if (cartItems.length === 0) {
+        // Also clear customer info if cart is emptied
         localStorage.removeItem("selah_customer_info");
       }
     } catch (error) {
@@ -152,7 +154,56 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clearCart = () => {
     setCartItems([]);
     setCustomerInfo(null);
-  }
+     localStorage.removeItem("selah_customer_info");
+  };
+
+  const placeOrder = async () => {
+    if (!firestore || !customerInfo || cartItems.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Cannot place order',
+        description: 'Your cart is empty or customer info is missing.'
+      });
+      return;
+    }
+
+    const orderItems = cartItems.map(cartItem => {
+      const menuItem = menuItems?.find(item => item.id === cartItem.id);
+      return {
+        menuItemId: cartItem.id,
+        quantity: cartItem.quantity,
+        name: menuItem?.name || 'Unknown Item',
+        price: menuItem?.price || 0
+      };
+    });
+
+    const total = getCartTotal();
+
+    try {
+      await addDoc(collection(firestore, 'orders'), {
+        customerInfo,
+        items: orderItems,
+        total,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      });
+
+      toast({
+        title: 'Order Placed!',
+        description: 'Your order has been sent to the kitchen.'
+      });
+
+      clearCart();
+      setCartOpen(false);
+
+    } catch (e: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Order Failed',
+        description: e.message || 'Could not place your order.'
+      });
+    }
+  };
 
   const value: CartContextType = {
     cartItems,
@@ -167,6 +218,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     getCartTotal,
     clearCart,
     customerInfo,
+    placeOrder,
   };
 
   return (

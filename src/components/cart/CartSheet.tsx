@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -12,9 +13,11 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/CartContext";
 import CartItemComponent from "./CartItem";
 import { Separator } from "../ui/separator";
+import { Loader2 } from "lucide-react";
 
 export default function CartSheet() {
-  const { cartItems, isCartOpen, setCartOpen, getCartTotal, clearCart, menuItems, isMenuLoading } = useCart();
+  const { cartItems, isCartOpen, setCartOpen, getCartTotal, clearCart, menuItems, isMenuLoading, placeOrder } = useCart();
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const total = getCartTotal();
 
   const formatPrice = (price: number) => {
@@ -22,6 +25,12 @@ export default function CartSheet() {
       style: "currency",
       currency: "PHP",
     }).format(price);
+  };
+
+  const handlePlaceOrder = async () => {
+    setIsPlacingOrder(true);
+    await placeOrder();
+    setIsPlacingOrder(false);
   };
 
   return (
@@ -53,10 +62,11 @@ export default function CartSheet() {
                   <span>Total</span>
                   <span>{formatPrice(total)}</span>
                 </div>
-                <Button size="lg" className="w-full">
-                  Proceed to Checkout
+                <Button size="lg" className="w-full" onClick={handlePlaceOrder} disabled={isPlacingOrder}>
+                  {isPlacingOrder && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isPlacingOrder ? 'Placing Order...' : 'Proceed to Checkout'}
                 </Button>
-                <Button variant="outline" onClick={clearCart}>
+                <Button variant="outline" onClick={clearCart} disabled={isPlacingOrder}>
                   Clear Cart
                 </Button>
               </div>
