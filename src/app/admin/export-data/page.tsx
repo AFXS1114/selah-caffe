@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { format, subDays } from 'date-fns';
 import { DateRange } from 'react-day-picker';
@@ -45,7 +45,6 @@ export default function ExportDataPage() {
         ? query(
             collection(firestore, 'orders'),
             where('status', '==', 'completed'),
-            orderBy('createdAt', 'desc')
           )
         : null,
     [firestore]
@@ -67,18 +66,20 @@ export default function ExportDataPage() {
         }))
     );
 
-    if (!date?.from) return flattened;
-    
-    return flattened.filter(item => {
-        const itemDate = item.createdAt;
-        if (date.to) {
-            // Set 'to' date to the end of the day
-            const toDate = new Date(date.to);
-            toDate.setHours(23, 59, 59, 999);
-            return itemDate >= date.from && itemDate <= toDate;
-        }
-        return itemDate >= date.from;
-    });
+    let filteredData = flattened;
+    if (date?.from) {
+      filteredData = flattened.filter(item => {
+          const itemDate = item.createdAt;
+          if (date.to) {
+              const toDate = new Date(date.to);
+              toDate.setHours(23, 59, 59, 999);
+              return itemDate >= date.from && itemDate <= toDate;
+          }
+          return itemDate >= date.from;
+      });
+    }
+
+    return filteredData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   }, [completedOrders, date]);
   
