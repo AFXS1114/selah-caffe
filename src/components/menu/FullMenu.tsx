@@ -1,7 +1,8 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import type { MenuCategory, MenuItem } from '@/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import MenuItemCard from '@/components/menu/MenuItemCard';
@@ -10,19 +11,21 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function FullMenu() {
   const firestore = useFirestore();
 
-  const categoriesQuery = useMemoFirebase(
-    () =>
-      firestore
-        ? query(
-            collection(firestore, 'menu_categories'),
-            where('isVisible', '==', true),
-            orderBy('order')
-          )
-        : null,
+  // Query all categories without sorting or filtering
+  const categoriesCollection = useMemoFirebase(
+    () => (firestore ? query(collection(firestore, 'menu_categories')) : null),
     [firestore]
   );
-  const { data: categories, isLoading: isLoadingCategories } =
-    useCollection<MenuCategory>(categoriesQuery);
+  const { data: allCategories, isLoading: isLoadingCategories } =
+    useCollection<MenuCategory>(categoriesCollection);
+
+  // Filter and sort categories on the client-side
+  const categories = useMemo(() => {
+    if (!allCategories) return null;
+    return allCategories
+      .filter((cat) => cat.isVisible)
+      .sort((a, b) => a.order - b.order);
+  }, [allCategories]);
 
   const menuItemsCollection = useMemoFirebase(
     () => (firestore ? collection(firestore, 'menu_items') : null),

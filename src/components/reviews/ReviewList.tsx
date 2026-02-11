@@ -1,7 +1,7 @@
 'use client';
 
-import ReviewCard from './ReviewCard';
 import { useEffect, useState } from 'react';
+import ReviewCard from './ReviewCard';
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { Review } from '@/types';

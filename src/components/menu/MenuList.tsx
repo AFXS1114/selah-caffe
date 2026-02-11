@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import MenuItemCard from './MenuItemCard';
-import { collection, query, where, limit, getDocs } from 'firebase/firestore';
+//import { collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { MenuItem } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
