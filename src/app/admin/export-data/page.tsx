@@ -7,8 +7,6 @@ import { format, subDays } from 'date-fns';
 import * as XLSX from 'xlsx';
 
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Table,
   TableBody,
@@ -18,9 +16,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { CalendarIcon, FileDown, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, FileDown, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Order } from '@/types';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+
 
 type SalesItem = {
   date: string;
@@ -143,7 +144,7 @@ export default function ExportDataPage() {
       currency: "PHP",
     }).format(price);
   };
-
+  
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div className="flex items-center justify-between">
@@ -160,51 +161,55 @@ export default function ExportDataPage() {
               <div className="flex items-center gap-2">
                  <div className="flex items-center gap-2">
                     <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            id="date-from"
-                            variant={"outline"}
-                            className={cn(
-                              "w-[180px] justify-start text-left font-normal",
-                              !fromDate && "text-muted-foreground"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {fromDate ? format(fromDate, "LLL dd, y") : <span>From Date</span>}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={fromDate}
-                            onSelect={setFromDate}
-                            initialFocus
-                          />
-                        </PopoverContent>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-[180px] justify-start text-left font-normal",
+                            !fromDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {fromDate ? format(fromDate, "LLL dd, y") : <span>From Date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar
+                          mode="single"
+                          selected={fromDate}
+                          onSelect={setFromDate}
+                          disabled={(date) =>
+                            (toDate && date > toDate) || date > new Date()
+                          }
+                          initialFocus
+                        />
+                      </PopoverContent>
                     </Popover>
                     <span className="text-muted-foreground">-</span>
                     <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            id="date-to"
-                            variant={"outline"}
-                            className={cn(
-                              "w-[180px] justify-start text-left font-normal",
-                              !toDate && "text-muted-foreground"
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {toDate ? format(toDate, "LLL dd, y") : <span>To Date</span>}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={toDate}
-                            onSelect={setToDate}
-                            initialFocus
-                          />
-                        </PopoverContent>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-[180px] justify-start text-left font-normal",
+                            !toDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {toDate ? format(toDate, "LLL dd, y") : <span>To Date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar
+                          mode="single"
+                          selected={toDate}
+                          onSelect={setToDate}
+                          disabled={(date) =>
+                            (fromDate && date < fromDate) || date > new Date()
+                          }
+                          initialFocus
+                        />
+                      </PopoverContent>
                     </Popover>
                 </div>
                 <Button onClick={handleExport} disabled={isLoading || salesData.length === 0}>
