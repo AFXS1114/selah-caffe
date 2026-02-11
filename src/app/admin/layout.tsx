@@ -14,6 +14,7 @@ import {
   ChevronDown,
   MessageSquare,
   Shapes,
+  ClipboardPlus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -129,6 +130,16 @@ export default function AdminLayout({
               >
                 <ClipboardList className="h-4 w-4" />
                 Order Management
+              </Link>
+               <Link
+                href="/admin/take-order"
+                className={cn(
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                  isActive('/admin/take-order') && 'bg-muted text-primary'
+                )}
+              >
+                <ClipboardPlus className="h-4 w-4" />
+                Take Order
               </Link>
               <Link
                 href="#"
