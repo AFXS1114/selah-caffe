@@ -5,9 +5,11 @@ import type { CartItem, MenuItem } from "@/types";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection } from 'firebase/firestore';
+import CustomerInfoModal from "@/components/cart/CustomerInfoModal";
 
 interface CartContextType {
   cartItems: CartItem[];
+  customerInfo: string | null;
   isCartOpen: boolean;
   menuItems: MenuItem[] | null;
   isMenuLoading: boolean;
@@ -33,6 +35,9 @@ export function useCart() {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setCartOpen] = useState(false);
+  const [customerInfo, setCustomerInfo] = useState<string | null>(null);
+  const [isCustomerInfoModalOpen, setCustomerInfoModalOpen] = useState(false);
+  const [itemToAdd, setItemToAdd] = useState<MenuItem | null>(null);
   const { toast } = useToast();
 
   const firestore = useFirestore();
@@ -48,21 +53,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (storedCart) {
         setCartItems(JSON.parse(storedCart));
       }
+      const storedCustomerInfo = localStorage.getItem("selah_customer_info");
+      if (storedCustomerInfo) {
+        setCustomerInfo(JSON.parse(storedCustomerInfo));
+      }
     } catch (error) {
-      console.error("Failed to parse cart from localStorage", error);
+      console.error("Failed to parse from localStorage", error);
       setCartItems([]);
+      setCustomerInfo(null);
     }
   }, []);
 
   useEffect(() => {
     try {
       localStorage.setItem("selah_cart", JSON.stringify(cartItems));
+       if (cartItems.length > 0 && customerInfo) {
+        localStorage.setItem("selah_customer_info", JSON.stringify(customerInfo));
+      } else {
+        localStorage.removeItem("selah_customer_info");
+      }
     } catch (error) {
-      console.error("Failed to save cart to localStorage", error);
+      console.error("Failed to save to localStorage", error);
     }
-  }, [cartItems]);
+  }, [cartItems, customerInfo]);
 
-  const addToCart = (item: MenuItem) => {
+  const internalAddToCart = (item: MenuItem) => {
     setCartItems((prevItems) => {
       const existingItem = prevItems.find((cartItem) => cartItem.id === item.id);
       if (existingItem) {
@@ -78,6 +93,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
       title: "Added to cart",
       description: `${item.name} is now in your cart.`,
     });
+  };
+
+  const addToCart = (item: MenuItem) => {
+    if (cartItems.length === 0 && !customerInfo) {
+      setItemToAdd(item);
+      setCustomerInfoModalOpen(true);
+    } else {
+      internalAddToCart(item);
+    }
+  };
+
+  const handleCustomerInfoConfirm = (info: string) => {
+    setCustomerInfo(info);
+    toast({
+      title: 'Order Started',
+      description: `Your order is for ${info}.`,
+    });
+    if (itemToAdd) {
+      internalAddToCart(itemToAdd);
+      setItemToAdd(null);
+    }
+    setCustomerInfoModalOpen(false);
+  };
+  
+  const closeCustomerInfoModal = () => {
+    setItemToAdd(null);
+    setCustomerInfoModalOpen(false);
   };
 
   const updateItemQuantity = (itemId: string, quantity: number) => {
@@ -109,25 +151,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => {
     setCartItems([]);
+    setCustomerInfo(null);
   }
 
+  const value: CartContextType = {
+    cartItems,
+    isCartOpen,
+    menuItems,
+    isMenuLoading,
+    setCartOpen,
+    addToCart,
+    updateItemQuantity,
+    removeFromCart,
+    getCartCount,
+    getCartTotal,
+    clearCart,
+    customerInfo,
+  };
+
   return (
-    <CartContext.Provider
-      value={{
-        cartItems,
-        isCartOpen,
-        menuItems,
-        isMenuLoading,
-        setCartOpen,
-        addToCart,
-        updateItemQuantity,
-        removeFromCart,
-        getCartCount,
-        getCartTotal,
-        clearCart,
-      }}
-    >
+    <CartContext.Provider value={value}>
       {children}
+       <CustomerInfoModal 
+        isOpen={isCustomerInfoModalOpen}
+        onClose={closeCustomerInfoModal}
+        onConfirm={handleCustomerInfoConfirm}
+      />
     </CartContext.Provider>
   );
 }
