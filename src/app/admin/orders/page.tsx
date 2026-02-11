@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { collection, doc, updateDoc, query, orderBy, where } from 'firebase/firestore';
+import { collection, doc, updateDoc, query, where } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,22 +15,42 @@ export default function OrderManagementPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
 
+    // Simplified queries to avoid needing composite indexes
     const pendingOrdersQuery = useMemoFirebase(
-        () => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'pending'), orderBy('createdAt', 'asc')) : null,
+        () => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'pending')) : null,
         [firestore]
     );
     const preparingOrdersQuery = useMemoFirebase(
-        () => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'preparing'), orderBy('createdAt', 'asc')) : null,
+        () => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'preparing')) : null,
         [firestore]
     );
     const completedOrdersQuery = useMemoFirebase(
-        () => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'completed'), orderBy('createdAt', 'desc'), where('createdAt', '>', new Date(Date.now() - 24 * 60 * 60 * 1000))) : null,
+        () => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'completed')) : null,
         [firestore]
     );
 
-    const { data: pendingOrders, isLoading: isLoadingPending } = useCollection<Order>(pendingOrdersQuery);
-    const { data: preparingOrders, isLoading: isLoadingPreparing } = useCollection<Order>(preparingOrdersQuery);
-    const { data: completedOrders, isLoading: isLoadingCompleted } = useCollection<Order>(completedOrdersQuery);
+    const { data: pendingOrdersRaw, isLoading: isLoadingPending } = useCollection<Order>(pendingOrdersQuery);
+    const { data: preparingOrdersRaw, isLoading: isLoadingPreparing } = useCollection<Order>(preparingOrdersQuery);
+    const { data: completedOrdersRaw, isLoading: isLoadingCompleted } = useCollection<Order>(completedOrdersQuery);
+
+    // Perform sorting and filtering on the client side
+    const pendingOrders = useMemo(() => {
+        if (!pendingOrdersRaw) return null;
+        return [...pendingOrdersRaw].sort((a, b) => (a.createdAt?.toDate()?.getTime() || 0) - (b.createdAt?.toDate()?.getTime() || 0));
+    }, [pendingOrdersRaw]);
+
+    const preparingOrders = useMemo(() => {
+        if (!preparingOrdersRaw) return null;
+        return [...preparingOrdersRaw].sort((a, b) => (a.createdAt?.toDate()?.getTime() || 0) - (b.createdAt?.toDate()?.getTime() || 0));
+    }, [preparingOrdersRaw]);
+
+    const completedOrders = useMemo(() => {
+        if (!completedOrdersRaw) return null;
+        const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        return [...completedOrdersRaw]
+            .filter(o => o.createdAt?.toDate() > yesterday)
+            .sort((a, b) => (b.createdAt?.toDate()?.getTime() || 0) - (a.createdAt?.toDate()?.getTime() || 0));
+    }, [completedOrdersRaw]);
     
     const handleUpdateStatus = async (orderId: string, newStatus: Order['status']) => {
         if (!firestore) return;
