@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { collection, query, where } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { format, subDays } from 'date-fns';
@@ -32,8 +32,13 @@ type SalesItem = {
 
 export default function ExportDataPage() {
   const firestore = useFirestore();
-  const [fromDate, setFromDate] = useState<Date | undefined>(subDays(new Date(), 29));
-  const [toDate, setToDate] = useState<Date | undefined>(new Date());
+  const [fromDate, setFromDate] = useState<Date | undefined>();
+  const [toDate, setToDate] = useState<Date | undefined>();
+
+  useEffect(() => {
+    setFromDate(subDays(new Date(), 29));
+    setToDate(new Date());
+  }, []);
 
   const completedOrdersQuery = useMemoFirebase(
     () =>
