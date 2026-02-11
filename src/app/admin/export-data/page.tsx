@@ -28,7 +28,6 @@ type SalesItem = {
   quantity: number;
   price: number;
   total: number;
-  createdAt: Date;
 };
 
 export default function ExportDataPage() {
@@ -51,35 +50,56 @@ export default function ExportDataPage() {
 
   const salesData: SalesItem[] = useMemo(() => {
     if (!completedOrders) return [];
+
+    // Filter orders first based on the selected date range
+    const filteredOrders = completedOrders.filter(order => {
+        const orderDate = order.createdAt.toDate();
+        if (fromDate) {
+            const fromDateStart = new Date(fromDate);
+            fromDateStart.setHours(0, 0, 0, 0);
+            if (orderDate < fromDateStart) return false;
+        }
+        if (toDate) {
+            const toDateEnd = new Date(toDate);
+            toDateEnd.setHours(23, 59, 59, 999);
+            if (orderDate > toDateEnd) return false;
+        }
+        return true;
+    });
+
+    // Aggregate items from the filtered orders
+    const aggregationMap = new Map<string, SalesItem>();
     
-    const flattened = completedOrders.flatMap(order => 
-        order.items.map(item => ({
-            date: format(order.createdAt.toDate(), 'yyyy-MM-dd'),
-            menuName: item.name,
-            quantity: item.quantity,
-            price: item.price,
-            total: item.price * item.quantity,
-            createdAt: order.createdAt.toDate(),
-        }))
-    );
+    for (const order of filteredOrders) {
+        const dateStr = format(order.createdAt.toDate(), 'yyyy-MM-dd');
+        for (const item of order.items) {
+            const key = `${dateStr}-${item.name}`; // Unique key per day per item
+            const existing = aggregationMap.get(key);
 
-    let filteredData = flattened;
-    if (fromDate) {
-      filteredData = flattened.filter(item => {
-          const itemDate = item.createdAt;
-          const fromDateStart = new Date(fromDate);
-          fromDateStart.setHours(0, 0, 0, 0);
-
-          if (toDate) {
-              const toDateEnd = new Date(toDate);
-              toDateEnd.setHours(23, 59, 59, 999);
-              return itemDate >= fromDateStart && itemDate <= toDateEnd;
-          }
-          return itemDate >= fromDateStart;
-      });
+            if (existing) {
+                existing.quantity += item.quantity;
+                existing.total += item.price * item.quantity;
+            } else {
+                aggregationMap.set(key, {
+                    date: dateStr,
+                    menuName: item.name,
+                    quantity: item.quantity,
+                    price: item.price,
+                    total: item.price * item.quantity,
+                });
+            }
+        }
     }
 
-    return filteredData.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    // Convert map to array and sort
+    const aggregatedData = Array.from(aggregationMap.values());
+    return aggregatedData.sort((a, b) => {
+        if (a.date > b.date) return -1;
+        if (a.date < b.date) return 1;
+        if (a.menuName < b.menuName) return -1;
+        if (a.menuName > b.menuName) return 1;
+        return 0;
+    });
 
   }, [completedOrders, fromDate, toDate]);
   
@@ -91,6 +111,7 @@ export default function ExportDataPage() {
     const exportItems = salesData.map(item => ({
         Date: item.date,
         Menu: item.menuName,
+        Quantity: item.quantity,
         Price: item.price,
         'Total Sales': item.total,
     }));
@@ -102,7 +123,7 @@ export default function ExportDataPage() {
     // Add a row for the grand total
     if (exportItems.length > 0) {
         XLSX.utils.sheet_add_aoa(worksheet, [
-            ["", "", "Grand Total:", grandTotal]
+            ["", "", "", "Grand Total:", grandTotal]
         ], { origin: -1 });
     }
 
@@ -194,30 +215,32 @@ export default function ExportDataPage() {
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Menu</TableHead>
+                <TableHead className="text-right">Qty</TableHead>
                 <TableHead className="text-right">Price</TableHead>
                 <TableHead className="text-right">Total Sales</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={4} className="text-center h-24"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center h-24"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></TableCell></TableRow>
               ) : salesData.length > 0 ? (
                 <>
                     {salesData.map((item, index) => (
                     <TableRow key={index}>
                         <TableCell>{item.date}</TableCell>
                         <TableCell className="font-medium">{item.menuName}</TableCell>
+                        <TableCell className="text-right">{item.quantity}</TableCell>
                         <TableCell className="text-right">{formatPrice(item.price)}</TableCell>
                         <TableCell className="text-right">{formatPrice(item.total)}</TableCell>
                     </TableRow>
                     ))}
                      <TableRow className="font-bold bg-muted/50 hover:bg-muted/60">
-                        <TableCell colSpan={3} className="text-right text-base">Grand Total</TableCell>
+                        <TableCell colSpan={4} className="text-right text-base">Grand Total</TableCell>
                         <TableCell className="text-right text-base">{formatPrice(grandTotal)}</TableCell>
                     </TableRow>
                 </>
               ) : (
-                <TableRow><TableCell colSpan={4} className="text-center h-24">No sales data for the selected period.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center h-24">No sales data for the selected period.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
