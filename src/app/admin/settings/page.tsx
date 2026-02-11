@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -24,7 +24,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import type { SiteSettings } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Menu } from 'lucide-react';
+import { Menu, Loader2, Database } from 'lucide-react';
+import { seedReviews } from '@/lib/seed';
 
 const formSchema = z.object({
   aboutContent: z.string().min(10, {
@@ -39,6 +40,7 @@ Founded in 2023, Selah was born from a passion for ethically sourced beans and t
 export default function SettingsPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [isSeeding, setIsSeeding] = useState(false);
 
   const settingsDocRef = useMemoFirebase(
     () => (firestore ? doc(firestore, 'settings', 'config') : null),
@@ -79,6 +81,34 @@ export default function SettingsPage() {
       });
     }
   }
+
+  const handleSeedData = async () => {
+    if (!firestore) {
+        toast({
+            variant: 'destructive',
+            title: 'Firestore not available',
+            description: 'Please try again later.',
+        });
+        return;
+    }
+
+    setIsSeeding(true);
+    try {
+        await seedReviews(firestore);
+        toast({
+            title: 'Success!',
+            description: 'Sample reviews have been added to your database.',
+        });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Uh oh! Something went wrong.',
+            description: error.message || 'Could not add sample reviews.',
+        });
+    } finally {
+        setIsSeeding(false);
+    }
+  };
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -127,24 +157,44 @@ export default function SettingsPage() {
             )}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Menu Configuration</CardTitle>
-            <CardDescription>Manage your menu structure, including categories and item organization.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">
-                Use the category manager to create and organize the tabs that will be displayed on your public menu page.
-              </p>
-              <Button asChild className="w-fit">
-                <Link href="/admin/menu/categories">
-                  <Menu className="mr-2 h-4 w-4" /> Manage Menu Categories
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Menu Configuration</CardTitle>
+                <CardDescription>Manage your menu structure, including categories and item organization.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col gap-4">
+                  <p className="text-sm text-muted-foreground">
+                    Use the category manager to create and organize the tabs that will be displayed on your public menu page.
+                  </p>
+                  <Button asChild className="w-fit">
+                    <Link href="/admin/menu/categories">
+                      <Menu className="mr-2 h-4 w-4" /> Manage Menu Categories
+                    </Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Data Management</CardTitle>
+                <CardDescription>Actions for seeding or managing sample data.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <div className="flex flex-col items-start gap-2">
+                    <Button onClick={handleSeedData} disabled={isSeeding}>
+                      {isSeeding ? (
+                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Seeding...</>
+                      ) : (
+                        <><Database className="mr-2 h-4 w-4" /> Seed Sample Reviews</>
+                      )}
+                    </Button>
+                    <p className="text-xs text-muted-foreground">(This adds 4 sample reviews to your database)</p>
+                  </div>
+              </CardContent>
+            </Card>
+        </div>
       </div>
     </main>
   );
