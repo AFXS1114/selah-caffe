@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, query } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 import type { MenuItem, MenuCategory } from '@/types';
@@ -35,8 +35,13 @@ export default function TakeOrderPage() {
   const menuItemsQuery = useMemoFirebase(() => (firestore ? collection(firestore, 'menu_items') : null), [firestore]);
   const { data: menuItems, isLoading: isLoadingItems } = useCollection<MenuItem>(menuItemsQuery);
 
-  const categoriesQuery = useMemoFirebase(() => (firestore ? query(collection(firestore, 'menu_categories'), orderBy('order')) : null), [firestore]);
-  const { data: categories, isLoading: isLoadingCategories } = useCollection<MenuCategory>(categoriesQuery);
+  const categoriesQuery = useMemoFirebase(() => (firestore ? collection(firestore, 'menu_categories') : null), [firestore]);
+  const { data: allCategories, isLoading: isLoadingCategories } = useCollection<MenuCategory>(categoriesQuery);
+
+  const categories = useMemo(() => {
+    if (!allCategories) return null;
+    return [...allCategories].sort((a, b) => a.order - b.order);
+  }, [allCategories]);
 
   // Filtering Logic
   const filteredMenuItems = useMemo(() => {
