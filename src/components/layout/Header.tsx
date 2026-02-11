@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingCart, Coffee, User } from "lucide-react";
+import { ShoppingCart, Coffee, User, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/CartContext";
 import CartSheet from "@/components/cart/CartSheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetClose,
+} from "@/components/ui/sheet";
 
 export default function Header() {
   const { getCartCount, setCartOpen } = useCart();
@@ -25,7 +31,7 @@ export default function Header() {
               Menu
             </Link>
           </nav>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
@@ -45,6 +51,38 @@ export default function Header() {
                 <User className="h-5 w-5" />
               </Button>
             </Link>
+            
+            {/* Mobile Menu */}
+            <div className="md:hidden">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <Menu className="h-6 w-6" />
+                    <span className="sr-only">Toggle menu</span>
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="w-[240px]">
+                  <nav className="grid gap-6 text-lg font-medium mt-8">
+                     <SheetClose asChild>
+                        <Link
+                            href="/"
+                            className="flex items-center gap-2 text-lg font-semibold"
+                        >
+                            <Coffee className="h-6 w-6 text-primary" />
+                            <span className="font-headline text-xl font-bold tracking-wider text-foreground">
+                            SELAH
+                            </span>
+                        </Link>
+                    </SheetClose>
+                    <SheetClose asChild>
+                        <Link href="/menu" className="text-muted-foreground hover:text-foreground">
+                           Menu
+                        </Link>
+                    </SheetClose>
+                  </nav>
+                </SheetContent>
+              </Sheet>
+            </div>
           </div>
         </div>
       </header>
