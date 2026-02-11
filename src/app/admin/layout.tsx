@@ -15,6 +15,7 @@ import {
   MessageSquare,
   Shapes,
   ClipboardPlus,
+  Printer,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -30,9 +31,14 @@ export default function AdminLayout({
   const isMenuActive = pathname.startsWith('/admin/menu');
   const isOrdersActive = pathname.startsWith('/admin/orders');
   const [isMenuOpen, setIsMenuOpen] = useState(isMenuActive);
+  const [isOrdersMenuOpen, setIsOrdersMenuOpen] = useState(isOrdersActive);
 
   const handleMenuToggle = () => {
     setIsMenuOpen(!isMenuOpen);
+  };
+
+  const handleOrdersMenuToggle = () => {
+    setIsOrdersMenuOpen(!isOrdersMenuOpen);
   };
 
   return (
@@ -121,16 +127,48 @@ export default function AdminLayout({
                 Review Management
               </Link>
 
-              <Link
-                href="/admin/orders"
-                className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                  isOrdersActive && 'bg-muted text-primary'
+              {/* Collapsible Order Management */}
+              <div className='w-full'>
+                <button
+                  onClick={handleOrdersMenuToggle}
+                  className={cn(
+                      'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                      isOrdersActive && 'text-primary'
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                      <ClipboardList className="h-4 w-4" />
+                      <span>Order Management</span>
+                  </div>
+                  <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-200', isOrdersMenuOpen && 'rotate-180')} />
+                </button>
+                {isOrdersMenuOpen && (
+                  <div className="pl-7 pt-1">
+                      <nav className="grid items-start gap-1 text-sm font-medium">
+                          <Link
+                              href="/admin/orders"
+                              className={cn(
+                                  'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                                  pathname === '/admin/orders' && 'bg-muted text-primary'
+                              )}
+                          >
+                              Order Dashboard
+                          </Link>
+                           <Link
+                              href="/admin/orders/print-receipt"
+                              className={cn(
+                                'flex items-center gap-3 rounded-lg pl-4 pr-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                                isActive('/admin/orders/print-receipt') && 'bg-muted text-primary'
+                              )}
+                            >
+                              <Printer className="h-4 w-4" />
+                              Print Receipt
+                            </Link>
+                      </nav>
+                  </div>
                 )}
-              >
-                <ClipboardList className="h-4 w-4" />
-                Order Management
-              </Link>
+              </div>
+
                <Link
                 href="/admin/take-order"
                 className={cn(
