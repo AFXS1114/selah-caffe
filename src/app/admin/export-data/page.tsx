@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { collection, query, where } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { format, subDays } from 'date-fns';
@@ -36,6 +36,7 @@ export default function ExportDataPage() {
   const [toDate, setToDate] = useState<string>('');
 
   useEffect(() => {
+    // This effect runs only on the client, after hydration
     setToDate(format(new Date(), 'yyyy-MM-dd'));
     setFromDate(format(subDays(new Date(), 29), 'yyyy-MM-dd'));
   }, []);
@@ -74,33 +75,23 @@ export default function ExportDataPage() {
         return true;
     });
 
-    // Aggregate items from the filtered orders
-    const aggregationMap = new Map<string, SalesItem>();
-    
+    // Flatten order items into a list of sales items, without aggregation
+    const flatSalesData: SalesItem[] = [];
     for (const order of filteredOrders) {
         const dateStr = format(order.createdAt.toDate(), 'yyyy-MM-dd');
         for (const item of order.items) {
-            const key = `${dateStr}-${item.name}`; // Unique key per day per item
-            const existing = aggregationMap.get(key);
-
-            if (existing) {
-                existing.quantity += item.quantity;
-                existing.total += item.price * item.quantity;
-            } else {
-                aggregationMap.set(key, {
-                    date: dateStr,
-                    menuName: item.name,
-                    quantity: item.quantity,
-                    price: item.price,
-                    total: item.price * item.quantity,
-                });
-            }
+            flatSalesData.push({
+                date: dateStr,
+                menuName: item.name,
+                quantity: item.quantity,
+                price: item.price,
+                total: item.price * item.quantity,
+            });
         }
     }
 
-    // Convert map to array and sort
-    const aggregatedData = Array.from(aggregationMap.values());
-    return aggregatedData.sort((a, b) => {
+    // Sort the flattened data
+    return flatSalesData.sort((a, b) => {
         if (a.date > b.date) return -1;
         if (a.date < b.date) return 1;
         if (a.menuName < b.menuName) return -1;
@@ -118,7 +109,7 @@ export default function ExportDataPage() {
     const exportItems = salesData.map(item => ({
         Date: item.date,
         Menu: item.menuName,
-        Quantity: item.quantity,
+        // Quantity column is temporarily removed as per request
         Price: item.price,
         'Total Sales': item.total,
     }));
@@ -130,7 +121,7 @@ export default function ExportDataPage() {
     // Add a row for the grand total
     if (exportItems.length > 0) {
         XLSX.utils.sheet_add_aoa(worksheet, [
-            ["", "", "", "Grand Total:", grandTotal]
+            ["", "", "Grand Total:", grandTotal]
         ], { origin: -1 });
     }
 
@@ -154,76 +145,70 @@ export default function ExportDataPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-              <div>
-                <CardTitle>Sales Report</CardTitle>
-                <CardDescription>View and export sales data within a specific date range.</CardDescription>
-              </div>
-              <div className="flex flex-col sm:items-end gap-4">
-                 <div className="flex flex-col sm:flex-row items-start sm:items-end gap-2">
-                    <div className="grid w-full max-w-sm items-center gap-1.5">
-                      <Label htmlFor="date-from">From</Label>
-                      <Input 
-                        id="date-from"
-                        type="date" 
-                        value={fromDate}
-                        onChange={(e) => setFromDate(e.target.value)}
-                        className="w-[180px]"
-                        max={toDate || undefined}
-                      />
-                    </div>
-                    <div className="grid w-full max-w-sm items-center gap-1.5">
-                       <Label htmlFor="date-to">To</Label>
-                       <Input 
-                        id="date-to"
-                        type="date" 
-                        value={toDate}
-                        onChange={(e) => setToDate(e.target.value)}
-                        className="w-[180px]"
-                        min={fromDate || undefined}
-                        max={format(new Date(), 'yyyy-MM-dd')}
-                      />
-                    </div>
-                </div>
-                <Button onClick={handleExport} disabled={isLoading || salesData.length === 0}>
-                  <FileDown className="mr-2 h-4 w-4" />
-                  Export to Excel
-                </Button>
-              </div>
-          </div>
+          <CardTitle>Sales Report</CardTitle>
+          <CardDescription>View and export sales data within a specific date range.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4">
+              <div className="grid w-full max-w-sm items-center gap-1.5">
+                <Label htmlFor="date-from">From</Label>
+                <Input 
+                  id="date-from"
+                  type="date" 
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="w-[180px]"
+                  max={toDate || undefined}
+                />
+              </div>
+              <div className="grid w-full max-w-sm items-center gap-1.5">
+                  <Label htmlFor="date-to">To</Label>
+                  <Input 
+                  id="date-to"
+                  type="date" 
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="w-[180px]"
+                  min={fromDate || undefined}
+                  max={format(new Date(), 'yyyy-MM-dd')}
+                />
+              </div>
+            </div>
+            <Button onClick={handleExport} disabled={isLoading || salesData.length === 0}>
+              <FileDown className="mr-2 h-4 w-4" />
+              Export to Excel
+            </Button>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Menu</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
+                {/* Qty column is temporarily removed */}
                 <TableHead className="text-right">Price</TableHead>
                 <TableHead className="text-right">Total Sales</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={5} className="text-center h-24"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center h-24"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></TableCell></TableRow>
               ) : salesData.length > 0 ? (
                 <>
                     {salesData.map((item, index) => (
                     <TableRow key={index}>
                         <TableCell>{item.date}</TableCell>
                         <TableCell className="font-medium">{item.menuName}</TableCell>
-                        <TableCell className="text-right">{item.quantity}</TableCell>
+                        {/* Qty column is temporarily removed */}
                         <TableCell className="text-right">{formatPrice(item.price)}</TableCell>
                         <TableCell className="text-right">{formatPrice(item.total)}</TableCell>
                     </TableRow>
                     ))}
                      <TableRow className="font-bold bg-muted/50 hover:bg-muted/60">
-                        <TableCell colSpan={4} className="text-right text-base">Grand Total</TableCell>
+                        <TableCell colSpan={3} className="text-right text-base">Grand Total</TableCell>
                         <TableCell className="text-right text-base">{formatPrice(grandTotal)}</TableCell>
                     </TableRow>
                 </>
               ) : (
-                <TableRow><TableCell colSpan={5} className="text-center h-24">No sales data for the selected period.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center h-24">No sales data for the selected period.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
