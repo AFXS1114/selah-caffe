@@ -109,7 +109,7 @@ export default function ExportDataPage() {
     const exportItems = salesData.map(item => ({
         Date: item.date,
         Menu: item.menuName,
-        // Quantity column is temporarily removed as per request
+        Quantity: item.quantity,
         Price: item.price,
         'Total Sales': item.total,
     }));
@@ -121,7 +121,7 @@ export default function ExportDataPage() {
     // Add a row for the grand total
     if (exportItems.length > 0) {
         XLSX.utils.sheet_add_aoa(worksheet, [
-            ["", "", "Grand Total:", grandTotal]
+            ["", "", "", "Grand Total:", grandTotal]
         ], { origin: -1 });
     }
 
@@ -183,32 +183,32 @@ export default function ExportDataPage() {
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Menu</TableHead>
-                {/* Qty column is temporarily removed */}
+                <TableHead className="text-center">Qty</TableHead>
                 <TableHead className="text-right">Price</TableHead>
                 <TableHead className="text-right">Total Sales</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={4} className="text-center h-24"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center h-24"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></TableCell></TableRow>
               ) : salesData.length > 0 ? (
                 <>
                     {salesData.map((item, index) => (
                     <TableRow key={index}>
                         <TableCell>{item.date}</TableCell>
                         <TableCell className="font-medium">{item.menuName}</TableCell>
-                        {/* Qty column is temporarily removed */}
+                        <TableCell className="text-center">{item.quantity}</TableCell>
                         <TableCell className="text-right">{formatPrice(item.price)}</TableCell>
                         <TableCell className="text-right">{formatPrice(item.total)}</TableCell>
                     </TableRow>
                     ))}
                      <TableRow className="font-bold bg-muted/50 hover:bg-muted/60">
-                        <TableCell colSpan={3} className="text-right text-base">Grand Total</TableCell>
+                        <TableCell colSpan={4} className="text-right text-base">Grand Total</TableCell>
                         <TableCell className="text-right text-base">{formatPrice(grandTotal)}</TableCell>
                     </TableRow>
                 </>
               ) : (
-                <TableRow><TableCell colSpan={4} className="text-center h-24">No sales data for the selected period.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center h-24">No sales data for the selected period.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
