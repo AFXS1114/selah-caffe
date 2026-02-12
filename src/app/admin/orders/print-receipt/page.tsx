@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { format } from 'date-fns';
 
@@ -80,8 +80,7 @@ export default function PrintReceiptPage() {
           firestore
             ? query(
                 collection(firestore, 'orders'),
-                where('status', '==', 'completed'),
-                orderBy('createdAt', 'desc')
+                where('status', '==', 'completed')
               )
             : null,
         [firestore]
@@ -91,7 +90,10 @@ export default function PrintReceiptPage() {
     
     const filteredOrders = useMemo(() => {
         if (!completedOrders) return [];
-        if (!filterDate) return completedOrders;
+
+        const sortedOrders = [...completedOrders].sort((a,b) => (b.createdAt?.toDate()?.getTime() || 0) - (a.createdAt?.toDate()?.getTime() || 0));
+
+        if (!filterDate) return sortedOrders;
 
         const [y, m, d] = filterDate.split('-').map(Number);
         const selectedDateStart = new Date(y, m - 1, d);
@@ -100,7 +102,7 @@ export default function PrintReceiptPage() {
         const selectedDateEnd = new Date(y, m - 1, d);
         selectedDateEnd.setHours(23, 59, 59, 999);
 
-        return completedOrders.filter(order => {
+        return sortedOrders.filter(order => {
             const orderDate = order.createdAt.toDate();
             return orderDate >= selectedDateStart && orderDate <= selectedDateEnd;
         });

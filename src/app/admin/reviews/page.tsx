@@ -1,6 +1,6 @@
 'use client';
-import { useState } from 'react';
-import { collection, doc, updateDoc, deleteDoc, query, orderBy } from 'firebase/firestore';
+import { useState, useMemo } from 'react';
+import { collection, doc, updateDoc, deleteDoc, query } from 'firebase/firestore';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 
 import { Button } from '@/components/ui/button';
@@ -37,11 +37,16 @@ export default function ReviewManagementPage() {
   const { toast } = useToast();
 
   const reviewsQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'reviews'), orderBy('createdAt', 'desc')) : null),
+    () => (firestore ? query(collection(firestore, 'reviews')) : null),
     [firestore]
   );
 
   const { data: reviews, isLoading } = useCollection<Review>(reviewsQuery);
+  
+  const sortedReviews = useMemo(() => {
+    if (!reviews) return null;
+    return [...reviews].sort((a,b) => (b.createdAt?.toDate()?.getTime() || 0) - (a.createdAt?.toDate()?.getTime() || 0));
+  }, [reviews]);
 
   const handleDelete = (item: Review) => {
     setItemToDelete(item);
@@ -146,8 +151,8 @@ export default function ReviewManagementPage() {
                   </TableCell>
                 </TableRow>
               )}
-              {reviews && reviews.length > 0 ? (
-                reviews.map((item) => (
+              {sortedReviews && sortedReviews.length > 0 ? (
+                sortedReviews.map((item) => (
                   <TableRow key={item.id}>
                      <TableCell>
                         {item.createdAt?.toDate ? format(item.createdAt.toDate(), 'MMM d, yyyy') : 'N/A'}
