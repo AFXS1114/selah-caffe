@@ -46,9 +46,10 @@ export default function OrderManagementPage() {
 
     const completedOrders = useMemo(() => {
         if (!completedOrdersRaw) return null;
-        const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Set to the beginning of the current day
         return [...completedOrdersRaw]
-            .filter(o => o.createdAt?.toDate() > yesterday)
+            .filter(o => o.createdAt?.toDate() >= today) // Filter for orders created on or after the start of today
             .sort((a, b) => (b.createdAt?.toDate()?.getTime() || 0) - (a.createdAt?.toDate()?.getTime() || 0));
     }, [completedOrdersRaw]);
     
