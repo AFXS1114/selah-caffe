@@ -8,8 +8,6 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
 } from '@/components/ui/chart';
 import { Pie, PieChart, Cell } from 'recharts';
 import type { Order } from '@/types';
@@ -110,18 +108,39 @@ export default function PopularItemsChart() {
         <CardDescription>A breakdown of your best-selling menu items based on quantity sold.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px]">
+        <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[250px]">
           <PieChart>
             <ChartTooltip content={<ChartTooltipContent nameKey="quantity" />} />
             <Pie data={finalChartData} dataKey="quantity" nameKey="name" cx="50%" cy="50%" innerRadius={60}>
                  {finalChartData.map((entry, index) => {
                     const key = entry.name.replace(/[^a-zA-Z0-9]/g, '');
-                    return <Cell key={`cell-${index}`} fill={chartConfig[key]?.color} />
+                    const color = chartConfig[key]?.color;
+                    return <Cell key={`cell-${index}`} fill={color} />
                  })}
             </Pie>
-            <ChartLegend content={<ChartLegendContent />} />
           </PieChart>
         </ChartContainer>
+        <div className="mt-6 w-full text-sm">
+          <div className="grid grid-cols-[30px_1fr_50px] gap-x-4 px-2 py-1.5 font-semibold text-muted-foreground">
+              <span>Color</span>
+              <span>Item</span>
+              <span className="text-right">Sold</span>
+          </div>
+          <div className="border-t border-border" />
+          <div className="mt-2 space-y-2">
+            {finalChartData.map((item) => {
+                const key = item.name.replace(/[^a-zA-Z0-9]/g, '');
+                const color = chartConfig[key]?.color;
+                return (
+                  <div key={item.name} className="grid grid-cols-[30px_1fr_50px] items-center gap-x-4 px-2 py-1">
+                      <div className="h-4 w-4 rounded-full" style={{ backgroundColor: color }} />
+                      <span className="font-medium truncate">{item.name}</span>
+                      <span className="text-right font-mono text-muted-foreground">{item.quantity}</span>
+                  </div>
+                );
+            })}
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
