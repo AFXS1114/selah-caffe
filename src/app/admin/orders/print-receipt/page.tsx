@@ -39,13 +39,12 @@ const Receipt = ({ order, storeName = "Selah Coffee" }: { order: Order, storeNam
               <p>Customer: {order.customerInfo}</p>
           </div>
           <Separator className="my-2 bg-black" />
-          <div className="space-y-1">
+          <div className="space-y-2">
               {order.items.map((item, index) => (
-                  <div key={index} className="grid grid-cols-[1fr_auto_auto]">
-                      <span className="truncate">{item.quantity}x {item.name}</span>
-                      <span className="text-right px-2">{formatPrice(item.price)}</span>
-                      <span className="text-right">{formatPrice(item.price * item.quantity)}</span>
-                  </div>
+                <div key={index}>
+                    <span>{item.quantity}x {item.name}</span>
+                    <div className="text-right">{formatPrice(item.price * item.quantity)}</div>
+                </div>
               ))}
           </div>
           <Separator className="my-2 border-dashed border-black" />
