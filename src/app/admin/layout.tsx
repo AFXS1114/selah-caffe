@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
 import {
   BookOpen,
   LayoutDashboard,
@@ -18,11 +18,13 @@ import {
   Printer,
   FileDown,
   Menu,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { useUser, useAuth } from '@/firebase';
 
 export default function AdminLayout({
   children,
@@ -30,11 +32,29 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  
+  const [isMenuOpen, setIsMenuOpen] = useState(pathname.startsWith('/admin/menu'));
+  const [isOrdersMenuOpen, setIsOrdersMenuOpen] = useState(pathname.startsWith('/admin/orders'));
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [isUserLoading, user, router]);
+
+  const handleLogout = async () => {
+    if (auth) {
+      await auth.signOut();
+      router.replace('/login');
+    }
+  };
+
   const isActive = (path: string) => pathname === path;
   const isMenuActive = pathname.startsWith('/admin/menu');
   const isOrdersActive = pathname.startsWith('/admin/orders');
-  const [isMenuOpen, setIsMenuOpen] = useState(isMenuActive);
-  const [isOrdersMenuOpen, setIsOrdersMenuOpen] = useState(isOrdersActive);
 
   const handleMenuToggle = () => {
     setIsMenuOpen(!isMenuOpen);
@@ -43,6 +63,14 @@ export default function AdminLayout({
   const handleOrdersMenuToggle = () => {
     setIsOrdersMenuOpen(!isOrdersMenuOpen);
   };
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   const navLinks = (
     <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
@@ -217,12 +245,10 @@ export default function AdminLayout({
             {navLinks}
           </div>
           <div className="mt-auto p-4">
-            <Link href="/">
-              <Button size="sm" variant="ghost" className="w-full justify-start">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Logout
-              </Button>
-            </Link>
+            <Button size="sm" variant="ghost" className="w-full justify-start" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+            </Button>
           </div>
         </div>
       </div>
@@ -248,12 +274,10 @@ export default function AdminLayout({
                 {navLinks}
               </div>
                <div className="mt-auto border-t p-4">
-                <Link href="/">
-                  <Button size="sm" variant="ghost" className="w-full justify-start">
+                  <Button size="sm" variant="ghost" className="w-full justify-start" onClick={handleLogout}>
                       <LogOut className="mr-2 h-4 w-4" />
                       Logout
                   </Button>
-                </Link>
               </div>
             </SheetContent>
           </Sheet>
