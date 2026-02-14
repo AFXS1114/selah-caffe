@@ -19,10 +19,12 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { Printer, Loader2 } from 'lucide-react';
+import { Printer, Loader2, Bluetooth } from 'lucide-react';
 import type { Order } from '@/types';
+import { useToast } from '@/hooks/use-toast';
 
-// A component to render the receipt details
+
+// A component to render the receipt details for screen/system printing
 const Receipt = ({ order, storeName = "Selah Coffee" }: { order: Order, storeName?: string }) => {
   const formatPrice = (price: number) => new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(price);
   
@@ -65,9 +67,11 @@ const Receipt = ({ order, storeName = "Selah Coffee" }: { order: Order, storeNam
 
 export default function PrintReceiptPage() {
     const firestore = useFirestore();
+    const { toast } = useToast();
     const [filterDate, setFilterDate] = useState<string>('');
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [isReceiptOpen, setIsReceiptOpen] = useState(false);
+    const [isActionInProgress, setIsActionInProgress] = useState(false);
 
     useEffect(() => {
         // Set default date to today on client-side
@@ -122,6 +126,141 @@ export default function PrintReceiptPage() {
           currency: "PHP",
         }).format(price);
     };
+
+    const handleBluetoothPrint = async () => {
+        if (!selectedOrder) return;
+
+        if (!('bluetooth' in navigator)) {
+            toast({
+                variant: 'destructive',
+                title: 'Web Bluetooth Not Supported',
+                description: 'Your browser does not support this feature. Please use Chrome on Desktop, Mac, or Android.',
+            });
+            return;
+        }
+        
+        setIsActionInProgress(true);
+        toast({ title: 'Preparing Receipt Data...' });
+
+        try {
+            // Helper to build the ESC/POS command buffer
+            const formatReceiptForBluetooth = (order: Order, storeName = "Selah Coffee"): Uint8Array => {
+                const encoder = new TextEncoder();
+                let commands = new Uint8Array();
+
+                const append = (text: string | Uint8Array) => {
+                    const toAppend = typeof text === 'string' ? encoder.encode(text) : text;
+                    const newCommands = new Uint8Array(commands.length + toAppend.length);
+                    newCommands.set(commands);
+                    newCommands.set(toAppend, commands.length);
+                    commands = newCommands;
+                };
+
+                // ESC/POS commands
+                const INIT = new Uint8Array([0x1B, 0x40]);
+                const CENTER = new Uint8Array([0x1B, 0x61, 0x01]);
+                const LEFT = new Uint8Array([0x1B, 0x61, 0x00]);
+                const BOLD_ON = new Uint8Array([0x1B, 0x45, 0x01]);
+                const BOLD_OFF = new Uint8Array([0x1B, 0x45, 0x00]);
+
+                append(INIT);
+                append(CENTER);
+                append(BOLD_ON);
+                append(`${storeName}\n`);
+                append(BOLD_OFF);
+                append(`Official Receipt\n`);
+                append(`${order.createdAt?.toDate ? format(order.createdAt.toDate(), 'MMM d, yyyy, h:mm a') : ''}\n`);
+                append(`Order ID: ${order.id.substring(0, 8)}\n`);
+                append('--------------------------------\n');
+                
+                append(LEFT);
+                append(`Customer: ${order.customerInfo}\n`);
+                append('--------------------------------\n');
+
+                order.items.forEach(item => {
+                    append(`${item.quantity}x ${item.name}\n`);
+                    const itemTotal = formatPrice(item.price * item.quantity);
+                    append(' '.repeat(32 - itemTotal.length) + itemTotal + '\n');
+                });
+                
+                append('--------------------------------\n');
+
+                append(BOLD_ON);
+                append(' '.repeat(32 - 5 - formatPrice(order.total).length) + 'TOTAL ' + formatPrice(order.total) + '\n');
+                append(BOLD_OFF);
+
+                append('--------------------------------\n');
+                append(CENTER);
+                append(`Thank you for your purchase!\n\n\n`);
+
+                return commands;
+            };
+            
+            const data = formatReceiptForBluetooth(selectedOrder);
+
+            toast({ title: 'Requesting Bluetooth Device', description: 'Please select your printer.' });
+            
+            const device = await navigator.bluetooth.requestDevice({
+                acceptAllDevices: true,
+                optionalServices: ['00001101-0000-1000-8000-00805f9b34fb'] // Serial Port Profile, common for printers
+            });
+
+            if (!device?.gatt) {
+                throw new Error('Could not connect to the selected device.');
+            }
+
+            toast({ title: 'Connecting...', description: `Connecting to ${device.name}...`});
+            const server = await device.gatt.connect();
+            const services = await server.getPrimaryServices();
+
+            // Find a writable characteristic
+            let writableCharacteristic: BluetoothRemoteGATTCharacteristic | null = null;
+            for (const service of services) {
+                const characteristics = await service.getCharacteristics();
+                const found = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                if (found) {
+                    writableCharacteristic = found;
+                    break;
+                }
+            }
+
+            if (!writableCharacteristic) {
+                device.gatt.disconnect();
+                throw new Error("No writable characteristic found on the device. Cannot print.");
+            }
+            
+            toast({ title: 'Printing...', description: 'Sending data to the printer.'});
+
+            // Split data into chunks to avoid exceeding MTU size limits
+            const chunkSize = 100; // A safe chunk size
+            for (let i = 0; i < data.length; i += chunkSize) {
+                const chunk = data.slice(i, i + chunkSize);
+                await writableCharacteristic.writeValueWithoutResponse(chunk);
+            }
+
+            toast({ title: 'Print Successful!', description: 'The receipt has been sent to the printer.' });
+            device.gatt.disconnect();
+
+        } catch (error: any) {
+            console.error('Bluetooth Print Error:', error);
+            if (error.name === 'NotFoundError') {
+                 toast({
+                    variant: 'destructive',
+                    title: 'No Printer Selected',
+                    description: 'You did not select a printer from the list.',
+                });
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: 'Bluetooth Print Failed',
+                    description: error.message || 'Could not connect or print. Make sure the printer is on and in range.',
+                });
+            }
+        } finally {
+            setIsActionInProgress(false);
+        }
+    };
+
 
     return (
         <>
@@ -185,12 +324,22 @@ export default function PrintReceiptPage() {
             <Dialog open={isReceiptOpen} onOpenChange={setIsReceiptOpen}>
                 <DialogContent className="sm:max-w-xs p-0 border-none print:shadow-none print:m-0 print:p-0 print:max-w-full print:w-full print:h-full">
                     {selectedOrder && <Receipt order={selectedOrder} />}
-                    <DialogFooter className="p-4 border-t print:hidden">
-                        <Button variant="outline" onClick={() => setIsReceiptOpen(false)}>Close</Button>
-                        <Button onClick={handlePrint}>
-                            <Printer className="mr-2 h-4 w-4" />
-                            Confirm Print
-                        </Button>
+                    <DialogFooter className="p-4 border-t print:hidden sm:justify-between">
+                         <Button variant="outline" onClick={() => setIsReceiptOpen(false)} disabled={isActionInProgress}>Close</Button>
+                        <div className="flex gap-2 mt-2 sm:mt-0">
+                            <Button onClick={handlePrint} disabled={isActionInProgress}>
+                                <Printer className="mr-2 h-4 w-4" />
+                                Print (System)
+                            </Button>
+                             <Button onClick={handleBluetoothPrint} disabled={isActionInProgress}>
+                                {isActionInProgress ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Bluetooth className="mr-2 h-4 w-4" />
+                                )}
+                                Print (Bluetooth)
+                            </Button>
+                        </div>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
