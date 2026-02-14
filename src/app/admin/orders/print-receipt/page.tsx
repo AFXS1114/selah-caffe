@@ -249,7 +249,14 @@ export default function PrintReceiptPage() {
                     title: 'No Printer Selected',
                     description: 'You did not select a printer from the list.',
                 });
-            } else {
+            } else if (error.name === 'SecurityError') {
+                toast({
+                    variant: 'destructive',
+                    title: 'Permission Denied by Browser',
+                    description: "The browser's security policy has disallowed access to Bluetooth. This can happen if the app is run in a secure context (like an iframe) that hasn't been granted permission.",
+                });
+            }
+            else {
                 toast({
                     variant: 'destructive',
                     title: 'Bluetooth Print Failed',
