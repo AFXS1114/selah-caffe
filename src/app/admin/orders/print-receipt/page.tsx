@@ -17,7 +17,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription as DialogDesc,
+} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Printer, Loader2, Bluetooth } from 'lucide-react';
 import type { Order } from '@/types';
@@ -330,6 +337,14 @@ export default function PrintReceiptPage() {
 
             <Dialog open={isReceiptOpen} onOpenChange={setIsReceiptOpen}>
                 <DialogContent className="sm:max-w-xs p-0 border-none print:shadow-none print:m-0 print:p-0 print:max-w-full print:w-full print:h-full">
+                    <DialogHeader className="p-4 pb-2 print:hidden">
+                        <DialogTitle>Print Receipt</DialogTitle>
+                        {selectedOrder && (
+                            <DialogDesc>
+                                Preview for Order ID: {selectedOrder.id.substring(0, 8)}
+                            </DialogDesc>
+                        )}
+                    </DialogHeader>
                     {selectedOrder && <Receipt order={selectedOrder} />}
                     <DialogFooter className="p-4 border-t print:hidden sm:justify-between">
                          <Button variant="outline" onClick={() => setIsReceiptOpen(false)} disabled={isActionInProgress}>Close</Button>
